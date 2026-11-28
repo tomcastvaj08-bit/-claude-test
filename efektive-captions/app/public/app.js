@@ -98,7 +98,7 @@ $('projects').onclick=async e=>{
   const p=e.target.closest('.proj'); if (p && !opening) openProject(p.dataset.id);
 };
 function snapshot(){
-  return JSON.stringify({G:E.G, words:E.words, meta:E.meta, zones:E.zones, overlays:E.overlays.map(o=>({...o,src:undefined,_card:undefined})), texts:(E.texts||[]).map(T=>({id:T.id,text:T.text,s:T.s,e:T.e,own:T.own})), mute:E.flags.mute, clips:E.clips, audios:E.audios||[], fxMarks:E.fxMarks||[], kf:E.kf, kfVer:3, tracks:Object.values(E.tracks).map(trkSave), stab:E.stab, capZ:E.capZ, objs:E.objs.map(objSave), face:E.face?E.face.map(f=>f?f.map(v=>Math.round(v*1000)/1000):null):null});   // poloha obličeje se ukládá s projektem
+  return JSON.stringify({G:E.G, words:E.words, meta:E.meta, zones:E.zones, overlays:E.overlays.map(o=>({...o,src:undefined,_card:undefined})), texts:(E.texts||[]).map(T=>({id:T.id,text:T.text,s:T.s,e:T.e,own:T.own})), mute:E.flags.mute||!!(E.clips&&E.clips.length&&E.clips.every(c=>c.mute)), clips:E.clips, audios:E.audios||[], fxMarks:E.fxMarks||[], kf:E.kf, kfVer:3, tracks:Object.values(E.tracks).map(trkSave), stab:E.stab, capZ:E.capZ, objs:E.objs.map(objSave), face:E.face?E.face.map(f=>f?f.map(v=>Math.round(v*1000)/1000):null):null});   // poloha obličeje se ukládá s projektem
 }
 // pojistka: zdvojená slova (stejný text i čas) nikdy nenechat – zůstane jedno, s víc úpravami
 function dedupeWords(){
@@ -119,7 +119,7 @@ function restore(json){
   E.G=Object.assign({},E.G0,E.COMMON,s.G); if (s.G && (s.G.trSfxVol===80||s.G.trSfxVol===45)) E.G.trSfxVol=30; if (s.G && s.G.shineSfxVol===50) E.G.shineSfxVol=20;
   for (const c of E.clips||[]) if (c.trSnd && !E.TRSND.some(([v])=>v===c.trSnd)) delete c.trSnd;   // cinkavé zvuky už nejsou
   // staré výchozí hlasitosti byly moc hlasité
-  mixDefaults(s.G); if (s.G && !('enterBy' in s.G)) E.G.enterBy = s.G.wordByWord===false?'page':'word'; E.words=s.words; E.meta=s.meta||{}; E.zones=s.zones||[]; E.flags.mute=!!s.mute; vid.muted=E.flags.mute;
+  mixDefaults(s.G); if (s.G && !('enterBy' in s.G)) E.G.enterBy = s.G.wordByWord===false?'page':'word'; E.words=s.words; E.meta=s.meta||{}; E.zones=s.zones||[]; E.flags.mute=!!s.mute; vid.muted=E.flags.mute;   // starý projekt: vypnutý zvuk celého videa (overlaye a přidané zvuky už hrají)
   dedupeWords();
   { const fix=o=>{ if (o && o.gloss && o.gloss!=='off' && o.gloss!=='gloss') o.gloss='gloss'; }; fix(E.G); for (const k in E.meta) fix(E.meta[k].own); }   // 3D lesk má jen jeden styl
   E.setWid(Math.max(0,...E.words.map(w=>w.id))+1);
@@ -343,6 +343,7 @@ const transcribeAllClips=()=>transcribeClips(E.clipList().map((c,i)=>i),true);
 function deletePage(k){
   const p=E.pages[k]; if (!p) return;
   const ids=new Set(); for (let i=p.a;i<=p.b;i++) ids.add(E.words[i].id);
+  const nx=E.words[p.b+1]; if (nx) nx.br=true;   // další titulek zůstane, jak je (nespojí se s předchozím)
   E.words=E.words.filter(w=>!ids.has(w.id)); for (const id of ids) delete E.meta[id];
   changed(true); renderPanel(); toast('Titulek smazaný (vrátíš šipkou zpět)');
 }
@@ -422,8 +423,12 @@ $('fsBtn').onclick=()=>setFs(!$('stage').classList.contains('fs'));
 $('fsExit').onclick=e=>{ e.stopPropagation(); setFs(false); };
 $('fsPlay').onclick=e=>{ e.stopPropagation(); togglePlay(); };
 document.addEventListener('keydown',e=>{ if (e.key==='Escape' && $('stage').classList.contains('fs')) setFs(false); });
-function updateMute(){ if (PB.on){ if (PB.gain) PB.gain.gain.value=E.flags.mute?0:1; } else vid.muted=E.flags.mute; $('muteBtn').classList.toggle('on',E.flags.mute); $('muteBtn').innerHTML=E.flags.mute?I('volume-x')+' Zvuk videa vypnutý':I('volume')+' Zvuk videa'; }
-$('muteBtn').onclick=()=>{ E.flags.mute=!E.flags.mute; updateMute(); changed(); };
+// zvuk se vypíná jen u jednoho klipu (toho vybraného / pod hlavou), ne u celého projektu ani overlayů
+let lastMuteK='';
+function muteClipK(){ return selClip>=0 ? selClip : E.clipAt(PV.currentTime||0); }
+function curMuted(){ if (E.flags.mute) return true; const L=E.clips; if (!L||!L.length) return false; const c=L[E.clipAt(PV.currentTime||0)]; return !!(c&&c.mute); }
+function updateMute(){ const L=E.clips, k=L&&L.length?muteClipK():-1, c=k>=0?L[k]:null, off=!!(c&&c.mute), many=L&&L.length>1; if (!PB.on) vid.muted=curMuted(); $('muteBtn').classList.toggle('on',off); $('muteBtn').innerHTML=off?I('volume-x')+(many?' Zvuk klipu vypnutý':' Zvuk videa vypnutý'):I('volume')+(many?' Zvuk klipu':' Zvuk videa'); }
+$('muteBtn').onclick=()=>{ ensureClips(); if (E.flags.mute){ E.clips.forEach(c=>{ c.mute=true; }); E.flags.mute=false; } const k=muteClipK(), c=E.clips[k]; c.mute=!c.mute; if (!c.mute) delete c.mute; const live=PB.on; if (live){ pbStop(); } updateMute(); changed(); renderVideoTrack(); if (live) togglePlay(); toast(c.mute?(E.clips.length>1?`Zvuk ${k+1}. klipu vypnutý – ostatní klipy a overlaye hrají dál`:'Zvuk videa vypnutý – overlaye a přidané zvuky hrají dál'):'Zvuk klipu zapnutý'); };
 
 // --- živé zvuky ---
 let AC=null, lastT=0;
@@ -532,7 +537,7 @@ function prepB(next){
 function endSwap(keepPlaying){
   if (!swap) return; const t=vidB.currentTime;
   vidB.pause(); vidB.muted=true; E.attach(cv,vid); swap=null;
-  if (!keepPlaying){ vid.currentTime=t; swapQuiet=false; vid.muted=E.flags.mute; vid.pause(); $('playBtn').innerHTML=I('play'); $('fsPlay').innerHTML=I('play'); clkReset(); }
+  if (!keepPlaying){ vid.currentTime=t; swapQuiet=false; vid.muted=curMuted(); vid.pause(); $('playBtn').innerHTML=I('play'); $('fsPlay').innerHTML=I('play'); clkReset(); }
 }
 function clipGuard(){
   if (!E.clips || !E.clips.length) return;
@@ -540,7 +545,7 @@ function clipGuard(){
   if (swap){
     // hlavní přehrávač se dorovná a převezme obraz i zvuk
     const bt=vidB.currentTime;
-    if (!vid.paused && vid.currentTime>=bt-0.03){ vid.muted=E.flags.mute; endSwap(true); swapQuiet=false; clkReset(); clk.run=true; return; }   // hlavní dohnal → převzít
+    if (!vid.paused && vid.currentTime>=bt-0.03){ vid.muted=curMuted(); endSwap(true); swapQuiet=false; clkReset(); clk.run=true; return; }   // hlavní dohnal → převzít
     if (bt>=swap.tgt-0.12 && vid.paused && !vid.seeking && vid.readyState>=3) vid.play().catch(()=>{});   // rozjet s předstihem (iPhone se chvíli rozbíhá)
     if (bt>swap.tgt+0.5 && vid.paused){ swap.tgt=Math.min(bt+0.6, swap.end); vid.currentTime=swap.tgt; }   // nestihl to → zkusit kus dál
     return;
@@ -555,7 +560,7 @@ function clipGuard(){
     const ready=vidB.prepFor===next.s && vidB.readyState>=2 && Math.abs(vidB.currentTime-next.s)<0.08 && !vidB.seeking;
     if (ready){
       // přepnutí bez zastavení
-      vidB.muted=E.flags.mute; vidB.play().catch(()=>{});
+      vidB.muted=curMuted(); vidB.play().catch(()=>{});
       swapQuiet=true; vid.muted=true; vid.pause();
       const tgt=Math.min(next.s+0.7, next.e-0.05);
       swap={tgt,end:next.e-0.05}; vid.currentTime=tgt; E.attach(cv,vidB);
@@ -602,11 +607,11 @@ function pbStart(){
     const g=AC.createGain(); g.connect(PB.mgain); schedGain(g,a,T,at);
     const n=AC.createBufferSource(); n.buffer=b; n.connect(g); n.start(at(a.s), (a.off||0)+skip, len); PB.nodes.push(n); }
   // zvuk vložených klipů
-  L.forEach((c,k)=>{ if (!c.a) return; const b=PB.abuf[c.a], o=st[k], d=E.clipDur(c); if (!b || b==='none' || o+d<=T || E.clipSp(c)!==1) return;
+  L.forEach((c,k)=>{ if (!c.a || c.mute) return; const b=PB.abuf[c.a], o=st[k], d=E.clipDur(c); if (!b || b==='none' || o+d<=T || E.clipSp(c)!==1) return;
     const g=AC.createGain(); g.gain.value=(c.vol??100)/100; g.connect(PB.gain);
     const n=AC.createBufferSource(); n.buffer=b; n.connect(g); const skip=Math.max(0,T-o); n.start(PB.a0+Math.max(0,o-T), c.s+skip, Math.max(0.01,d-skip)); PB.nodes.push(n); });
   if (PB.buf && PB.buf!=='none'){
-    L.forEach((c,k)=>{ const o=st[k], d=E.clipDur(c); if (c.a || o+d<=T || E.clipSp(c)!==1) return;   // zpomalený / zrychlený úsek je bez zvuku
+    L.forEach((c,k)=>{ const o=st[k], d=E.clipDur(c); if (c.a || c.mute || o+d<=T || E.clipSp(c)!==1) return;   // ztlumený klip / zpomalený / zrychlený úsek je bez zvuku
       const n=AC.createBufferSource(); n.buffer=PB.buf; n.connect(PB.gain);
       const skip=Math.max(0,T-o); n.start(PB.a0+Math.max(0,o-T), c.s+skip, d-skip); PB.nodes.push(n); });
   }
@@ -693,6 +698,7 @@ function loop(now){
     drawVGuide();
     if (!trkPick && vid.paused) drawTrkMark(t);
     $('tm').textContent=fmt(t)+' / '+fmt(PV.duration);
+    { const mk=(E.clips&&E.clips.length?muteClipK():-1)+'|'+selClip; if (mk!==lastMuteK){ lastMuteK=mk; updateMute(); } }
   }
   requestAnimationFrame(loop);
 }
@@ -1138,6 +1144,21 @@ function pageLines(p){ const wt=i=>E.G.punct?(E.words[i].raw||E.words[i].t):E.wo
   let g=null; try{ g=E.groupsOf(p,E.styleOf(p)); }catch(e){}
   if (!g || !g.length) return pageText(p);
   return g.map(x=>x.ids.map(wt).join(' ')).join('\n'); }
+// ruční úprava titulku: slova, která v textu zůstala, drží svůj původní čas (neposune se nic jiného)
+function keepTimes(old,list,next){
+  const nz=x=>String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const A=old.map(w=>nz(w.raw||w.t)), B=list.map(nz), n=A.length, m=B.length;
+  const L=[...Array(n+1)].map(()=>new Array(m+1).fill(0));
+  for (let i=n-1;i>=0;i--) for (let j=m-1;j>=0;j--) L[i][j]=A[i]&&A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const match=new Array(m).fill(-1); for (let i=0,j=0;i<n&&j<m;){ if (A[i]&&A[i]===B[j]){ match[j]=i; i++; j++; } else if (L[i+1][j]>=L[i][j+1]) i++; else j++; }
+  const out=list.map((t,j)=>match[j]>=0?{...old[match[j]], raw:t, t:E.stripPunct(t)||t, man:true}:null);
+  const S0=old[0].s, E0=old[old.length-1].e, lim=next?Math.max(E0,next.s):E0+0.6;
+  for (let j=0;j<m;){ if (out[j]){ j++; continue; } let k=j; while (k<m&&!out[k]) k++;
+    const a=j?out[j-1].e:S0, b=k<m?out[k].s:Math.max(a+0.3*(k-j),Math.min(lim,a+0.35*(k-j)));
+    const seg=E.spread(list.slice(j,k),a,Math.max(a+0.12*(k-j),b)); seg.forEach((w,q)=>{ w.man=true; out[j+q]=w; }); j=k; }
+  for (let j=1;j<m;j++) if (out[j].s<out[j-1].s){ out[j].s=out[j-1].s; out[j].e=Math.max(out[j].e,out[j].s+0.05); }
+  return out;
+}
 function setPageText(k,text){
   const p=E.pages[k]; if (!p) return;
   // řádky z bubliny: Enter = nový řádek v titulku
@@ -1148,12 +1169,12 @@ function setPageText(k,text){
   const key=old[0].id, meta=E.meta[key];
   let neu;
   if (list.length===old.length) neu=old.map((w,i)=>({...w,raw:list[i],t:E.stripPunct(list[i])||list[i], man:w.man||list[i]!==(w.raw||w.t)}));
-  else { neu=E.spread(list,old[0].s,old[old.length-1].e); neu[0].id=key; neu.forEach(w=>{ w.man=true; }); }   // ručně napsané = zůstane přesně (i ?, !, …)   // stejné id → titulek si nechá svůj styl a časy
-  neu.forEach((w,i)=>{ w.nl=starts.has(i); });
+  else neu=keepTimes(old,list,E.words[p.b+1]);   // slova, která zůstala, si nechají svůj čas; nová se vloží mezi ně   // ručně napsané = zůstane přesně (i ?, !, …)   // stejné id → titulek si nechá svůj styl a časy
+  neu.forEach((w,i)=>{ w.nl=starts.has(i); w.br=i===0; });
   neu[0].br=true;
   E.words.splice(p.a,p.b-p.a+1,...neu);
   const nx=E.words[p.a+neu.length]; if (nx) nx.br=true;          // hranice titulku zůstanou, jak jsou
-  E.meta[key]={...(meta||{}), ml:rows.length>1?true:'auto'};   // bez Enteru = zůstane jeden titulek, řádky se zalomí samy (nepřeteče přes okraj)
+  neu[0].id=key; E.meta[key]={...(meta||{}), ml:rows.length>1?true:'auto', mn:neu.length};   // bez Enteru = zůstane jeden titulek, řádky se zalomí samy (nepřeteče přes okraj)
 }
 let inlineK=-1;
 function openInline(k){
@@ -1548,7 +1569,7 @@ function syncOverlays(t,playing){
   for (const o of E.overlays){ const el=o.src; if (!el || el.tagName!=='VIDEO') continue;
     if (t<o.s || t>o.e){ if (!el.paused) el.pause(); continue; }
     const want=E.ovTime(o,t), sp=o.speed||1;
-    el.muted = !o.audio || sp!==1 || E.flags.mute;   // zvuk overlaye jen když je zapnutý (a bez změny rychlosti)
+    el.muted = !o.audio || sp!==1;   // zvuk overlaye jen když je zapnutý (a bez změny rychlosti) – vypnutý zvuk klipu ho neovlivní
     if (el.playbackRate!==sp) el.playbackRate=sp;
     if (playing){ if (el.paused) el.play().catch(()=>{}); if (Math.abs(el.currentTime-want)>0.15) el.currentTime=want; }
     else { if (!el.paused) el.pause(); if (Math.abs(el.currentTime-want)>0.03 && !el.seeking) el.currentTime=want; }
@@ -1746,7 +1767,7 @@ function renderVideoTrack(){
   tr.innerHTML=L.map((c,k)=>{ const x=pad+st[k]*pps, w=Math.max(4,E.clipDur(c)*pps-2); let im='';
     if (c.a){ const th=extThumb[c.a]; if (th) for (let q=0; q*pps<w; q++) im+=`<img src="${th}" style="left:${q*pps}px;width:${pps}px">`; }
     else for (let sec=Math.floor(c.s); sec<Math.ceil(c.e); sec++){ if (thumbImg[sec]) im+=`<img src="${thumbImg[sec]}" style="left:${(sec-c.s)*pps}px;width:${pps}px">`; }
-    return `<div class="vb ${c.a?'ext':''} ${k===selClip?'cur':''}" data-v="${k}" style="left:${x}px;width:${w}px">${im}${k===selClip?'<span class="hl"></span><span class="hr"></span>':''}</div>`; }).join('')
+    return `<div class="vb ${c.a?'ext':''} ${k===selClip?'cur':''}" data-v="${k}" style="left:${x}px;width:${w}px">${im}${c.mute||E.flags.mute?`<span class="vmute">${I('volume-x')}</span>`:''}${k===selClip?'<span class="hl"></span><span class="hr"></span>':''}</div>`; }).join('')
     + deadZones().map((z,i)=>`<div class="dz ${i===selDz?'cur':''}" data-dz="${i}" style="left:${pad+z.a*pps}px;width:${Math.max(4,(z.b-z.a)*pps)}px" title="Tady se nemluví">${i===selDz?`<span class="dzx" data-dzx="${i}">${I('trash')}</span>`:''}</div>`).join('')
     + (E.fxMarks||[]).map(m=>`<div class="vfx ${m.id===selFx?'cur':''}" data-fx="${m.id}" style="left:${pad+m.t*pps}px" title="Houpavý shake">${I('zap')}</div>`).join('')
     + (E.kf||[]).map((k,i)=>`<div class="vkf ${i===selKf?'cur':''} ${k.ease==='tok2'?'gold':''}" data-kf="${i}" style="left:${pad+k.t*pps}px"></div>`).join('')
@@ -1854,7 +1875,7 @@ function pAudio(){
   <div class="chips" id="auVq">${[[0,'Ztlumit'],[25,'25 %'],[50,'50 %'],[100,'100 %'],[150,'150 %']].map(([v,l])=>`<div class="chip ${(a.vol??100)===v?'on':''}" data-v="${v}">${l}</div>`).join('')}</div>
   ${rng('Náběh (fade in)','auFi',0,5,0.1,a.fi||0,' s')}
   ${rng('Doznění (fade out)','auFo',0,5,0.1,a.fo||0,' s')}
-  <div class="row"><span>Zvuk videa</span><input type="checkbox" class="sw" id="auVm" ${E.flags.mute?'':'checked'}></div>
+  <div class="row"><span>Zvuk videa (všechny klipy)</span><input type="checkbox" class="sw" id="auVm" ${E.flags.mute||(E.clips&&E.clips.length&&E.clips.every(c=>c.mute))?'':'checked'}></div>
   <div class="btnrow"><button class="btn" id="auHere">${I('arrow-right')} Začít v místě hlavy</button><button class="btn" id="auDel">${I('trash')} Smazat</button></div>
   <button class="btn small" id="auAdd">${I('plus')} Přidat další zvuk</button>${sfxLibHTML()}`;
 }
@@ -1868,7 +1889,7 @@ binders.audio=()=>{
     el.oninput=()=>{ a[key]=+el.value; el.previousElementSibling.lastElementChild.textContent=a[key]+u; };
     el.onchange=()=>{ changed(); renderTimeline(); live(); }; }
   $('auVq').onclick=e=>{ const d=e.target.closest('[data-v]'); if(!d) return; a.vol=+d.dataset.v; changed(); renderTimeline(); renderPanel(); live(); };
-  $('auVm').onchange=e=>{ E.flags.mute=!e.target.checked; updateMute(); changed(); };
+  $('auVm').onchange=e=>{ ensureClips(); E.flags.mute=false; E.clips.forEach(c=>{ if (e.target.checked) delete c.mute; else c.mute=true; }); updateMute(); changed(); renderVideoTrack(); };
   $('auHere').onclick=()=>{ const len=a.e-a.s, T=PV.currentTime; a.s=Math.min(T,PV.duration-0.2); a.e=Math.min(PV.duration,a.s+len); changed(); renderTimeline(); renderPanel(); };
   $('auDel').onclick=()=>{ E.audios=E.audios.filter(x=>x!==a); selAud=null; changed(); renderTimeline(); renderPanel(); };
 };
@@ -2737,7 +2758,7 @@ async function runExport(){
   const w=Math.round(fullW*sc/2)*2, h=Math.round(fullH*sc/2)*2, fps=$('exFps').value==='s60'?60:+$('exFps').value, videoFps=$('exFps').value==='s60'?30:0, mode=segVal('exMode');
   $('exGo').classList.add('hidden'); $('exCancel').classList.remove('hidden'); $('exBarW').classList.remove('hidden'); $('exDl').classList.add('hidden');
   exCancel={v:false};
-  if (E.flags.mute && mode!=='captions') toast('Pozor: zvuk videa máš vypnutý – video bude bez tvého hlasu (zapneš ho tlačítkem „Zvuk videa“ pod timeline)');
+  if (E.flags.mute && mode!=='captions') toast('Pozor: zvuk videa máš vypnutý – video bude bez tvého hlasu (zapneš ho tlačítkem „Zvuk klipu“ pod timeline)');
   const onP=(p,m)=>{ $('exBar').style.width=(p*100)+'%'; $('exStatus').textContent=`${Math.round(p*100)} % · ${m}`; };
   const t0=performance.now();
   try{

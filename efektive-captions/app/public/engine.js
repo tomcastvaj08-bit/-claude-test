@@ -298,11 +298,11 @@ E.buildPages = () => {
     const w=W[i], prev=W[i-1];
     if (E.inZone(w)){ if (c){ pages.push(c); c=null; } continue; }
     // titulek s řádky napsanými ručně v bublině (Enter = nový řádek): drží slova i řádky přesně tak, jak jsou napsané
-    if (c && c.manual && !w.br){ const row=c.lines[c.lines.length-1], r=Math.min(2,c.lines.length-1);
+    if (c && c.manual && !w.br && !(c.mn && i-c.a>=c.mn)){ const row=c.lines[c.lines.length-1], r=Math.min(2,c.lines.length-1);
       // ručně přepsaný titulek bez Enteru: zůstane jeden titulek, ale řádky se zalomí samy podle šířky
       const wrap = c.auto && c.lines.length<maxRows && (rowW ? rowW(row.concat(i),r)>rowW.max[r] : row.concat(i).reduce((a,j)=>a+W[j].t.length+1,0)>18);
       if (w.nl || wrap) c.lines.push([i]); else row.push(i); c.b=i; continue; }
-    let br = !c || w.br || (prev && w.s-prev.e > 0.6) || (prev && endsSentence(prev)) || (prev && E.inZone(prev));
+    let br = !c || w.br || (c.manual && c.mn>0 && i-c.a>=c.mn) || (prev && w.s-prev.e > 0.6) || (prev && endsSentence(prev)) || (prev && E.inZone(prev));
     if (!br && c && G.breakComma && prev && /,["“”»)]*$/.test(prev.raw||'') && (i-c.a)>=2) br=true;   // čárka po 2+ slovech = nový titulek (Styl 25)
     if (!br && c){
       if (fill){
@@ -320,7 +320,7 @@ E.buildPages = () => {
         else { L.push(i); c.b=i; continue; }
       } else if ((i-c.a) >= (c.lim||G.wpp)) br=true;
     }
-    if (br){ if(c) pages.push(c); const man=!!(E.meta[w.id] && E.meta[w.id].ml); c={a:i,b:i,lines:(man||G.maxChars>0||fill)?[[i]]:null,fill:fill&&!man,manual:man,auto:man&&E.meta[w.id].ml==='auto'}; if (man) continue;
+    if (br){ if(c) pages.push(c); const man=!!(E.meta[w.id] && E.meta[w.id].ml); c={a:i,b:i,lines:(man||G.maxChars>0||fill)?[[i]]:null,fill:fill&&!man,manual:man,auto:man&&E.meta[w.id].ml==='auto',mn:man?(E.meta[w.id].mn|0):0}; if (man) continue;
       // Styl 25 (balanceEnd): dlouhá věta se rozdělí rovnoměrně a víc slov dostane její konec („Víte kam“ | „prý nic / NEDOSTANETE?“)
       if (G.balanceEnd && !fill && !(G.maxChars>0)){ let j=i+1; for (; j<W.length; j++){ const q=W[j], pq=W[j-1];
           if (q.br || E.inZone(q) || q.s-pq.e>0.6 || endsSentence(pq) || (G.breakComma && /,["“”»)]*$/.test(pq.raw||'') && j-i>=2)) break; }

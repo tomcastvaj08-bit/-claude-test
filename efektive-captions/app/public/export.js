@@ -35,14 +35,14 @@ X.buildAudio = async (file, duration, mute, ovAudio, blobs) => {
   const off=new OfflineAudioContext(ch,Math.ceil(duration*RATE),RATE);
   if (decoded){
     // zpomalené / zrychlené úseky jsou bez zvuku (jen se posune čas)
-    if (E.clips && E.clips.length){ let o=0; for (const c of E.clips){ if (!c.a && E.clipSp(c)===1){ const s=off.createBufferSource(); s.buffer=decoded; s.connect(off.destination); s.start(o, c.s, c.e-c.s); } o+=E.clipDur(c); } }
+    if (E.clips && E.clips.length){ let o=0; for (const c of E.clips){ if (!c.a && !c.mute && E.clipSp(c)===1){ const s=off.createBufferSource(); s.buffer=decoded; s.connect(off.destination); s.start(o, c.s, c.e-c.s); } o+=E.clipDur(c); } }
     else { const s=off.createBufferSource(); s.buffer=decoded; s.connect(off.destination); s.start(0); }
   }
   // zvuk video overlayů (opakuje se dokola jako obraz overlaye)
   for (const a of (ovAudio||[])){ try{ const b=await off.decodeAudioData(await a.blob.arrayBuffer()); const s=off.createBufferSource(); s.buffer=b; s.loop=true; s.connect(off.destination); s.start(Math.max(0,a.s)); s.stop(Math.min(duration,a.e)); }catch(e){ console.warn('Zvuk overlaye nejde přidat',e); } }
   // vložené klipy (vlastní zvuk) a zvukové stopy (hudba ze zařízení)
   const dec={}; const get=async id=>{ if (dec[id]!==undefined) return dec[id]; dec[id]=null; const b=blobs&&blobs[id]; if (b){ try{ dec[id]=await decodeVideoAudio(b); }catch(e){ console.warn('Zvuk souboru nejde přidat',id,e); } } return dec[id]; };
-  if (!mute && E.clips){ let o=0; for (const c of E.clips){ const d=E.clipDur(c); if (c.a && E.clipSp(c)===1){ const b=await get(c.a); if (b){ const g=off.createGain(); g.gain.value=(c.vol??100)/100; g.connect(off.destination); const s=off.createBufferSource(); s.buffer=b; s.connect(g); s.start(o, c.s, Math.min(d, Math.max(0.01,b.duration-c.s))); } } o+=d; } }
+  if (!mute && E.clips){ let o=0; for (const c of E.clips){ const d=E.clipDur(c); if (c.a && !c.mute && E.clipSp(c)===1){ const b=await get(c.a); if (b){ const g=off.createGain(); g.gain.value=(c.vol??100)/100; g.connect(off.destination); const s=off.createBufferSource(); s.buffer=b; s.connect(g); s.start(o, c.s, Math.min(d, Math.max(0.01,b.duration-c.s))); } } o+=d; } }
   for (const a of E.audios||[]){ if (a.s>=duration) continue; const b=await get(a.asset); if (!b) continue;
     const g=off.createGain(), v=(a.vol??100)/100, len=Math.min(a.e,duration)-a.s, fi=Math.min(a.fi||0,len/2), fo=Math.min(a.fo||0,len/2);
     g.gain.setValueAtTime(fi>0?0:v,a.s); if (fi>0) g.gain.linearRampToValueAtTime(v,a.s+fi); if (fo>0){ g.gain.setValueAtTime(v,a.s+len-fo); g.gain.linearRampToValueAtTime(0,a.s+len); }
@@ -260,7 +260,8 @@ X.exportVideo = async (opts) => {
     // Zvuk: bez zvukových efektů (nebo když prohlížeč neumí kódovat zvuk – iPhone) se vloží původní stopa
     // bez překódování → vždy se zvukem, rychle a v původní kvalitě. Se SFX se zvuk smíchá a zakóduje.
     const music=!!(E.audios&&E.audios.some(a=>a.s<dur && (a.vol??100)>0)), ext=!!(E.clips&&E.clips.some(c=>c.a));
-    const sfxOn=E.sfxEvents().some(ev=>ev.t<dur) || (opts.ovAudio&&opts.ovAudio.length>0) || music || (ext && !opts.mute);
+    const partMute=!opts.mute && !!(E.clips&&E.clips.some(c=>c.mute));   // jen některé klipy ztlumené → zvuk se musí smíchat
+    const sfxOn=E.sfxEvents().some(ev=>ev.t<dur) || (opts.ovAudio&&opts.ovAudio.length>0) || music || (ext && !opts.mute) || partMute;
     let raw=null, audio=null, ac=null, audioNote='';
     const getRaw=async()=>{ try{ return window.rawAudioTrack?await rawAudioTrack(opts.file):null; }catch(e){ console.warn('Původní zvuk nejde převzít',e); return null; } };
     const fxOnly=E.sfxEvents().some(ev=>ev.t<dur);   // zvukové efekty i u ztlumeného videa
@@ -273,7 +274,7 @@ X.exportVideo = async (opts) => {
         catch(e){ console.warn('Nahrání smíchaného zvuku nejde',e); } audio=null; }
     }
     if (!raw && !ac && !opts.mute) raw=await getRaw();   // nouzově aspoň původní zvuk videa
-    if (raw && !raw.mixed && sfxOn) audioNote='zvukové efekty, hudbu a zvuk vložených klipů se nepodařilo přimíchat';
+    if (raw && !raw.mixed && sfxOn) audioNote=partMute?'ztlumení jednotlivých klipů se nepodařilo použít (zvuk je celý původní)':'zvukové efekty, hudbu a zvuk vložených klipů se nepodařilo přimíchat';
     if (!raw && !ac && (!opts.mute || music)) audioNote='zvuk se nepodařilo přidat';
     const target=new Mp4Muxer.ArrayBufferTarget();
     const muxer=new Mp4Muxer.Muxer({ target, fastStart:'in-memory', firstTimestampBehavior:'offset',
