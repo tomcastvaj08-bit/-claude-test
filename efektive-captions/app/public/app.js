@@ -719,9 +719,9 @@ const TPL_OWN=['minMainWords','breakComma','balanceEnd','glowSec','slideIn','shi
 const TPL_DEF={shineAmt:100};   // výchozí hodnota, když ji šablona nemá (místo prázdné)
 function tplOwn(set){ const o={...set}; for (const k of TPL_OWN) if (!(k in o)) o[k]=(k in TPL_DEF)?TPL_DEF[k]:null; return o; }
 function setMany(obj){ for (const [k,v] of Object.entries(obj)) setVal(k,v,true); changed(); }
-function scopeHTML(){ const T=txtSel(); if (T) return `<div class="txtban">${I('type')} Upravuješ textovou vrstvu „${esc(String(T.text).slice(0,24))}“<button class="btn small" id="txtBack">${I('x')} Zpět na titulky</button></div>`;
+function scopeHTML(){ const T=txtSel(); if (T) return `<div class="txtban">${I('type')} Upravuješ textovou vrstvu „${esc(String(T.text).slice(0,24))}“<button class="btn small" id="txtToText">${I('type')} Text, čas, maska</button><button class="btn small" id="txtBack">${I('x')} Zpět na titulky</button></div>`;
   return `<div class="scope" id="scopeSw"><div data-v="all" class="${scope==='all'?'on':''}">Použít na všechny titulky</div><div data-v="one" class="${scope==='one'?'on':''}">Jen tento titulek</div></div>`; }
-function bindScope(){ const tb=$('txtBack'); if (tb) tb.onclick=()=>{ selTxt=null; renderPanel(); renderTimeline(); }; const s=$('scopeSw'); if (!s) return; s.onclick=e=>{ const d=e.target.closest('[data-v]'); if(!d) return; scope=d.dataset.v; renderPanel(); }; }
+function bindScope(){ const tb=$('txtBack'); if (tb) tb.onclick=()=>{ selTxt=null; renderPanel(); renderTimeline(); }; const tt=$('txtToText'); if (tt) tt.onclick=()=>txtGo('text'); const s=$('scopeSw'); if (!s) return; s.onclick=e=>{ const d=e.target.closest('[data-v]'); if(!d) return; scope=d.dataset.v; renderPanel(); }; }
 
 // ---------- generátory ovládacích prvků ----------
 const C=[]; // registrace handlerů
@@ -784,7 +784,7 @@ function bindSub(){ document.querySelectorAll('#panel .sub[data-sub]').forEach(s
 function renderPanel(){
   const P=$('panel'); C.length=0; panelPage=curPage;
   let h='';
-  if (!E.pages.length && panel!=='overlay' && panel!=='clip' && panel!=='audio' && panel!=='fxm' && panel!=='kf' && panel!=='obj' && panel!=='color'){ P.innerHTML=`<div class="muted">Žádné titulky.</div><button class="btn" id="regenCap">${I('wand','grad')} Vytvořit titulky (AI přepis)</button>`; $('regenCap').onclick=regenCaptions; return; }
+  if (!E.pages.length && panel!=='overlay' && panel!=='text' && panel!=='clip' && panel!=='audio' && panel!=='fxm' && panel!=='kf' && panel!=='obj' && panel!=='color'){ P.innerHTML=`<div class="muted">Žádné titulky.</div><button class="btn" id="regenCap">${I('wand','grad')} Vytvořit titulky (AI přepis)</button>`; $('regenCap').onclick=regenCaptions; return; }
   switch(panel){
     case 'captions': h=pCaptions(); break;
     case 'templates': h=pTemplates(); break;
@@ -792,6 +792,7 @@ function renderPanel(){
     case 'motion': h=pMotion(); break;
     case 'sfx': h=pSfx(); break;
     case 'overlay': h=pOverlay(); break;
+    case 'text': h=pTexts(); break;
     case 'ai': h=pAI(); break;
     case 'mix': h=pMix(); break;
     case 're': h=pRe(); break;
@@ -807,6 +808,7 @@ function renderPanel(){
   const fn=binders[panel]; fn&&fn();
 }
 const binders={};
+binders.text=()=>bindTexts();
 // ---------- REAL ESTATE STYL (v2) ----------
 // Vše se počítá v reality.js při vykreslení – zapnout / vypnout, barvy a rozmístění; titulky se nijak nepřepisují.
 const MASKEDGES=[['tight','Přesný'],['fine','Jemný (doporučeno)'],['soft','Měkký'],['halo','Kolem hlavy']];
@@ -1078,6 +1080,10 @@ function pCaptions(){
   return `<div class="btnrow"><button class="btn primary" id="reTrClip">${I('wand')} Znovu přepsat klip</button><button class="btn" id="reTrAll">${I('refresh')} Znovu přepsat vše</button></div>
   ${trkSection(E.pages[curPage]?(E.meta[E.keyOf(E.pages[curPage])]||{}).trk:null,'page')}
   <div class="btnrow"><button class="btn" id="editTxt">${I('pencil')} Upravit text</button><button class="btn" id="batchBtn">${I('list')} Hromadná úprava</button></div>
+  <div class="clabel">Interpunkce</div>
+  ${toggle('Tečky a čárky v titulcích','punct')}
+  <div class="note">Otazník, vykřičník a tři tečky (? ! …) zůstávají vždy. Co napíšeš ručně přes tužku nebo Upravit text, zůstane přesně tak, jak to napíšeš.</div>
+  ${toggle('Cenzura sprostých slov (píčo → PI...)','censor')}
   <div class="btnrow"><button class="btn" id="capDel">${I('trash')} Smazat vybraný titulek</button></div>
   <div class="clabel">Klepnutí na slovo</div><div class="chips" id="tapMode"><div class="chip ${tapMode==='em'?'on':''}" data-v="em">Zvýraznit jako hlavní</div><div class="chip ${tapMode==='sg'?'on':''}" data-v="sg">Soft glow na slovo</div></div>
   <div class="note">${tapMode==='sg'?'Klepni na slovo = zapnout / vypnout na něm jemnou záři (soft glow).':'Klepni na slovo = zvýraznit ho jako hlavní (libovolné slovo).'} Tužka u titulku = upravit text.</div>
@@ -1087,8 +1093,6 @@ function pCaptions(){
   ${slider('Max řádků na titulek','maxLines',1,4)}
   ${slider('Max znaků na řádek (0 = auto)','maxChars',0,40)}
   ${slider('Slov na titulek (auto)','wpp',1,8)}
-  ${toggle('Interpunkce (tečky a čárky) – ?, ! a … zůstávají vždy','punct')}
-  ${toggle('Cenzura sprostých slov (píčo → PI...)','censor')}
   ${toggle('Velké písmeno v hlavním řádku (slova od 3 písmen)','capMain3')}
   <div class="btnrow"><button class="btn" id="dictBtn">${I('book')} Slovník oprav</button><button class="btn" id="resetOne">${I('reset')} Zrušit vlastní styl</button></div>
   <div class="btnrow"><button class="btn" id="layerBtn">${E.pages[curPage]&&E.pages[curPage].layer?I('arrow-up')+' Vybraný titulek do hlavní vrstvy':I('arrow-down')+' Vybraný titulek do vrstvy pod'}</button></div>
@@ -2162,11 +2166,11 @@ stg.addEventListener('pointerdown',e=>{
   // vlastní text (nad titulky) – klepnutí ho vybere a rovnou jde posunout
   { const hitT=[...(E.lastTexts||[])].reverse().find(a=>{ const L=a.lines; return x>Math.min(...L.map(q=>q.x0))-hr&&x<Math.max(...L.map(q=>q.x0+q.total))+hr&&y>Math.min(...L.map(q=>q.y-q.px*0.55))-hr&&y<Math.max(...L.map(q=>q.y+q.px*0.55))+hr; });
     const B0=E.lastBox, selOn=txtSel()&&hitT&&hitT.T.id===selTxt;
-    if (selOn && B0 && Math.hypot(x-B0.pe[0],y-B0.pe[1])<hr*1.4){ vid.pause(); txtGo('overlay'); setTimeout(()=>{ const ta=$('txText'); if (ta){ ta.focus(); ta.select(); } },50); ptrs.clear(); return; }
+    if (selOn && B0 && Math.hypot(x-B0.pe[0],y-B0.pe[1])<hr*1.4){ vid.pause(); txtGo('text'); setTimeout(()=>{ const ta=$('txText'); if (ta){ ta.focus(); ta.select(); } },50); ptrs.clear(); return; }
     if (selOn && B0 && Math.hypot(x-B0.h[0],y-B0.h[1])<hr*1.4){ gest={type:'resize',cx:B0.cx,cy:B0.cy,d0:Math.hypot(x-B0.cx,y-B0.cy),size0:cur().size}; guides=true; return; }
-    if (hitT){ vid.pause(); const ch=hitT.T.id!==selTxt; selTxt=hitT.T.id; selOv=null; if (ch){ if (panel!=='overlay'&&panel!=='style'&&panel!=='motion'&&panel!=='templates') txtGo('overlay'); else renderPanel(); renderTimeline(); }
+    if (hitT){ vid.pause(); const ch=hitT.T.id!==selTxt; selTxt=hitT.T.id; selOv=null; if (ch){ if (panel!=='overlay'&&panel!=='text'&&panel!=='style'&&panel!=='motion'&&panel!=='templates') txtGo('text'); else renderPanel(); renderTimeline(); }
       const S=cur(); gest={type:'move',x0:x,y0:y,px:S.posX,py:S.posY,dx0:0,dy0:0,moved:false,txt:true}; return; }
-    if (selTxt){ selTxt=null; renderTimeline(); if (STYLE_PANELS.has(panel)||panel==='overlay') renderPanel(); } }
+    if (selTxt){ selTxt=null; renderTimeline(); if (STYLE_PANELS.has(panel)||panel==='overlay'||panel==='text') renderPanel(); } }
   // klepnutí na jiný titulek, který je zrovna vidět (v Reality horní za hlavou + spodní na hrudi) → vybrat ho a rovnou ho jde posunout
   { const hitK=(E.lastAll||[]).map(a=>{ const L=a.lines; return {k:a.k, x0:Math.min(...L.map(q=>q.x0)), x1:Math.max(...L.map(q=>q.x0+q.total)), y0:Math.min(...L.map(q=>q.y-q.px*0.55)), y1:Math.max(...L.map(q=>q.y+q.px*0.55))}; })
       .filter(b=>x>b.x0-hr&&x<b.x1+hr&&y>b.y0-hr&&y<b.y1+hr).map(b=>b.k);
@@ -2216,7 +2220,7 @@ function endPtr(e){
   if (ptrs.size===1 && gest && gest.type==='vpinch'){ const [x,y]=[...ptrs.values()][0]; gest={type:'vpan',x0:x,y0:y,v0:kfVals(),moved:true}; return; }
   if (ptrs.size) return;
   if (gest && (gest.type==='vpan'||gest.type==='vpinch')){ if (gest.moved){ changed(); renderPanel(); } else togglePlay(); gest=null; vGuide=null; return; }
-  if (gest){ if (gest.type==='tap'){ selOv=null; togglePlay(); } else if (gest.type!=='move'||gest.moved) { changed(); if (panel==='style'||panel==='overlay') renderPanel(); } else if (gest.type==='move' && !gest.moved){ markCur(); if (panel==='captions') renderPanel(); } }
+  if (gest){ if (gest.type==='tap'){ selOv=null; togglePlay(); } else if (gest.type!=='move'||gest.moved) { changed(); if (panel==='style'||panel==='overlay'||panel==='text') renderPanel(); } else if (gest.type==='move' && !gest.moved){ markCur(); if (panel==='captions') renderPanel(); } }
   gest=null; guides=false;
 }
 stg.addEventListener('pointerup',endPtr); stg.addEventListener('pointercancel',endPtr);
@@ -2657,6 +2661,7 @@ binders.color=()=>{
   if ($('gradeI')){ $('gradeI').oninput=e=>{ E.G.gradeI=+e.target.value; e.target.previousElementSibling.lastElementChild.textContent=E.G.gradeI+' %'; }; $('gradeI').onchange=()=>{ changed(); lookThumbs(); }; }
   setTimeout(lookThumbs,30);
 };
+$('txtQuick').onclick=()=>{ vid.pause(); if (selClip>=0){ selClip=-1; renderVideoTrack(); } txtGo('text'); setTimeout(()=>{ const b=$('txAdd'); if (b) b.click(); },30); };
 $('colorBtn').onclick=()=>{ vid.pause(); panel='color'; $('bnav').querySelectorAll('button').forEach(x=>x.classList.remove('on')); if (selClip>=0){ selClip=-1; renderVideoTrack(); } renderPanel(); };
 
 // ================= VRSTVY (co je právě na obrazovce, pořadí přetažením) =================
