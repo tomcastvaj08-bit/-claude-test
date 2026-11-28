@@ -298,7 +298,10 @@ E.buildPages = () => {
     const w=W[i], prev=W[i-1];
     if (E.inZone(w)){ if (c){ pages.push(c); c=null; } continue; }
     // titulek s řádky napsanými ručně v bublině (Enter = nový řádek): drží slova i řádky přesně tak, jak jsou napsané
-    if (c && c.manual && !w.br){ if (w.nl) c.lines.push([i]); else c.lines[c.lines.length-1].push(i); c.b=i; continue; }
+    if (c && c.manual && !w.br){ const row=c.lines[c.lines.length-1], r=Math.min(2,c.lines.length-1);
+      // ručně přepsaný titulek bez Enteru: zůstane jeden titulek, ale řádky se zalomí samy podle šířky
+      const wrap = c.auto && c.lines.length<maxRows && (rowW ? rowW(row.concat(i),r)>rowW.max[r] : row.concat(i).reduce((a,j)=>a+W[j].t.length+1,0)>18);
+      if (w.nl || wrap) c.lines.push([i]); else row.push(i); c.b=i; continue; }
     let br = !c || w.br || (prev && w.s-prev.e > 0.6) || (prev && endsSentence(prev)) || (prev && E.inZone(prev));
     if (!br && c && G.breakComma && prev && /,["“”»)]*$/.test(prev.raw||'') && (i-c.a)>=2) br=true;   // čárka po 2+ slovech = nový titulek (Styl 25)
     if (!br && c){
@@ -317,7 +320,7 @@ E.buildPages = () => {
         else { L.push(i); c.b=i; continue; }
       } else if ((i-c.a) >= (c.lim||G.wpp)) br=true;
     }
-    if (br){ if(c) pages.push(c); const man=!!(E.meta[w.id] && E.meta[w.id].ml); c={a:i,b:i,lines:(man||G.maxChars>0||fill)?[[i]]:null,fill:fill&&!man,manual:man}; if (man) continue;
+    if (br){ if(c) pages.push(c); const man=!!(E.meta[w.id] && E.meta[w.id].ml); c={a:i,b:i,lines:(man||G.maxChars>0||fill)?[[i]]:null,fill:fill&&!man,manual:man,auto:man&&E.meta[w.id].ml==='auto'}; if (man) continue;
       // Styl 25 (balanceEnd): dlouhá věta se rozdělí rovnoměrně a víc slov dostane její konec („Víte kam“ | „prý nic / NEDOSTANETE?“)
       if (G.balanceEnd && !fill && !(G.maxChars>0)){ let j=i+1; for (; j<W.length; j++){ const q=W[j], pq=W[j-1];
           if (q.br || E.inZone(q) || q.s-pq.e>0.6 || endsSentence(pq) || (G.breakComma && /,["“”»)]*$/.test(pq.raw||'') && j-i>=2)) break; }
@@ -461,7 +464,8 @@ function layoutRaw(p,S,scaleMul){
   };
   for (const g of groups){ const L=mk(g.ids,g.em,lines.length); L.slot=g.slot; lines.push(L); }
   // fitW: řádek širší než daná část videa se zmenší, aby nepřečuhoval přes okraje (např. „STOPROCENTNĚ FOKUSOVAT“)
-  if (S.fitW>0) for (const L of lines){ const lim=W*S.fitW; if (L.total>lim){ const k=lim/L.total; L.px*=k; L.ws=L.ws.map(x=>x*k); L.sp*=k; L.total=lim; } }
+  // pojistka: žádný řádek nesmí přečuhovat přes okraj videa (i ručně přepsaný titulek bez Enteru)
+  { const fw=S.fitW>0?S.fitW:0.92; for (const L of lines){ const lim=W*fw; if (L.total>lim){ const k=lim/L.total; L.px*=k; L.ws=L.ws.map(x=>x*k); L.sp*=k; L.total=lim; } } }
   let y=0; const ys=[];
   if (lines.length && lines.every(L=>L.slot!=null) && !S.noSlots){
     // Base: pevné sloty (horní / hlavní / spodní) – horní řádek je na stejném místě i u kratšího titulku

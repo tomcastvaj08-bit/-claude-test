@@ -1150,7 +1150,7 @@ function setPageText(k,text){
   neu[0].br=true;
   E.words.splice(p.a,p.b-p.a+1,...neu);
   const nx=E.words[p.a+neu.length]; if (nx) nx.br=true;          // hranice titulku zůstanou, jak jsou
-  E.meta[key]={...(meta||{}), ml:true};
+  E.meta[key]={...(meta||{}), ml:rows.length>1?true:'auto'};   // bez Enteru = zůstane jeden titulek, řádky se zalomí samy (nepřeteče přes okraj)
 }
 let inlineK=-1;
 function openInline(k){
