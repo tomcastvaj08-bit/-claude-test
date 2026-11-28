@@ -445,6 +445,9 @@ function sfxTick(t){
     const when=AC.currentTime+(ev.t-t)-outLat();
     E.sfxInto(AC,AC.destination,Math.max(ev.type==='custom'||E.BANK_WORD[ev.type]?-1e9:AC.currentTime,when),ev.type,ev.vol??E.G.sfxVol/100,ev.dur,ev.buf); }
 }
+// náhled zvuku: klepnutí = hned zahrát (jeden naráz, další klepnutí ten předchozí utne)
+let prevAu=null;
+function previewSnd(k){ if (!k||k==='auto'||k==='none') { if (prevAu){ prevAu.pause(); prevAu=null; } return; } k=String(k).replace(/^lib:/,''); try{ if (prevAu){ prevAu.pause(); } const au=new Audio('sfx/lib/'+k+'.mp3'); au.volume=1; prevAu=au; au.play().catch(()=>{ const b=E.bank['lib:'+k]; if (b) playSfx({type:'custom',buf:b.buf,vol:1}); }); }catch(e){ const b=E.bank['lib:'+k]; if (b) playSfx({type:'custom',buf:b.buf,vol:1}); } }
 function playSfx(x,late){ ensureAC(); const ev=typeof x==='string'?{type:x}:x; E.sfxInto(AC,AC.destination,ev.type==='custom'?AC.currentTime-(late||0):AC.currentTime,ev.type,ev.vol??E.G.sfxVol/100,ev.dur,ev.buf); }
 // ---------- VLASTNÍ ZVUKY PŘECHODŮ: uloží se jednou v zařízení a platí pro všechny projekty ----------
 async function trSfxLoadAll(){ try{ const all=await dbDo('readonly',st=>st.getAll(),'files'); for (const r of all||[]) if (r && typeof r.id==='string' && r.id.startsWith('trsfx|') && r.file) await trSfxSet(r.id.slice(6), r.file, false); }catch(e){ console.warn('Zvuky přechodů',e); } }
@@ -1010,7 +1013,7 @@ binders.clip=()=>{
   const dr=$('clTrDir'); if (dr) dr.onclick=e=>{ const d=e.target.closest('[data-v]'); if(!d) return; ensureClips(); E.clips[selClip].trDir=d.dataset.v; changed(); renderPanel(); PV.currentTime=Math.max(0,E.clipStarts()[selClip]-0.6); };
   const ts=$('clTrSfx'); if (ts) ts.onchange=e=>{ ensureClips(); if (e.target.checked) delete E.clips[selClip].trSfx; else E.clips[selClip].trSfx=false; changed(); renderPanel(); };
   const tsn=$('clTrSnd'); if (tsn) tsn.onclick=e=>{ const d=e.target.closest('[data-v]'); if(!d) return; ensureClips(); const c=E.clips[selClip]; if (d.dataset.v==='auto') delete c.trSnd; else c.trSnd=d.dataset.v; changed(); renderPanel();
-    const b=d.dataset.v==='auto'?null:E.bank[d.dataset.v]; if (b) playSfx({type:'custom',buf:b.buf,vol:(E.G.trSfxVol??30)/100*((c.trVol??100)/100)}); };
+    previewSnd(d.dataset.v); };
   const tov=$('clTrOV'); if (tov){ tov.oninput=()=>{ ensureClips(); E.clips[selClip].trVol=+tov.value; $('clTrOVv').textContent=tov.value+' %'; }; tov.onchange=()=>changed(); }
   const tvv=$('clTrV'); if (tvv){ tvv.oninput=()=>{ E.G.trSfxVol=+tvv.value; $('clTrVv').textContent=tvv.value+' %'; }; tvv.onchange=()=>changed(); }
   const tu=$('clTrUp'); if (tu) tu.onclick=()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*,.mp3,.m4a,.wav,.aac'; inp.onchange=async()=>{ const f=inp.files[0]; if (!f) return; try{ ensureClips(); await trSfxSet(E.clips[selClip].tr, f, true); renderPanel(); toast('Zvuk přechodu uložený – zarovnaný na střih'); }catch(e){ toast('Tenhle zvuk neumím přečíst (zkus MP3 nebo WAV)'); } }; inp.click(); };
@@ -1388,9 +1391,9 @@ binders.sfx=()=>{
   const bind=(id,key)=>{ const el=$(id); if (el) el.onchange=e=>{ E.G[key]=e.target.checked; changed(); renderPanel(); }; };
   bind('sxAll','sfxAll'); bind('sxShine','sfxShineOn'); bind('sxTr','sfxTrOn'); bind('sxWords','sfxWordsOn'); bind('sxMove','sfxMoveOn');
   for (const [id,key,lab] of [['sxShV','shineSfxVol','sxShVv'],['sxTrV','trSfxVol','sxTrVv'],['sxMvV','moveSfxVol','sxMvVv']]){ const el=$(id); if (el){ el.oninput=()=>{ E.G[key]=+el.value; $(lab).textContent=el.value+' %'; }; el.onchange=()=>changed(); } }
-  const sp=$('sxShPlay'); if (sp) sp.onclick=()=>{ const b=E.G.shineSnd?E.bank['lib:'+E.G.shineSnd]:null; if (b) playSfx({type:'custom',buf:b.buf,vol:(E.G.shineSfxVol??8)/100}); };
-  const ss=$('sxShSnd'); if (ss) ss.onchange=()=>{ E.G.shineSnd=ss.value||null; changed(); const b=E.bank['lib:'+ss.value]; if (b) playSfx({type:'custom',buf:b.buf,vol:(E.G.shineSfxVol??8)/100}); };
-  const ms=$('sxMvSnd'); if (ms) ms.onchange=()=>{ E.G.moveSnd=ms.value||null; changed(); const b=E.G.moveSnd&&E.bank['lib:'+E.G.moveSnd]; if (b) playSfx({type:'custom',buf:b.buf,vol:(E.G.moveSfxVol??30)/100}); };
+  const sp=$('sxShPlay'); if (sp) sp.onclick=()=>{ if (E.G.shineSnd) previewSnd(E.G.shineSnd); else toast('Nejdřív vyber zvuk shine'); };
+  const ss=$('sxShSnd'); if (ss) ss.onchange=()=>{ E.G.shineSnd=ss.value||null; changed(); previewSnd(ss.value); };
+  const ms=$('sxMvSnd'); if (ms) ms.onchange=()=>{ E.G.moveSnd=ms.value||null; changed(); previewSnd(ms.value); };
   bindSfxLib(); };
 
 // ---------- OVERLAY ----------
@@ -1837,11 +1840,11 @@ async function addAudioFile(f){
   toast('Zvuk přidaný – hlasitost nastavíš dole');
 }
 function openAudPanel(){ selClip=-1; panel='audio'; $('bnav').querySelectorAll('button').forEach(x=>x.classList.remove('on')); renderPanel(); renderTimeline(); }
-function sfxLibHTML(){ const row=([k,l])=>`<div class="sl-row"><button class="sl-play" data-p="${k}" aria-label="Přehrát">${I('play')}</button><span data-notr>${l}</span><button class="sl-add" data-a="${k}" aria-label="Přidat">${I('plus')}</button></div>`;
-  return `<div class="clabel">Knihovna zvuků</div><div class="note">▶ přehraje, + přidá zvuk na místo hlavy (pak ho na stopě posuneš prstem).</div><div class="sfxlib auLib"><div class="sl-cat">Efekty</div>${E.SFXLIB.map(row).join('')}<div class="sl-cat">Memes</div>${E.SFXMEME.map(row).join('')}</div>`; }
-function bindSfxLib(){ document.querySelectorAll('.auLib').forEach(lb=>{ lb.onclick=e=>{ const p=e.target.closest('[data-p]'), a=e.target.closest('[data-a]');
-    if (p){ const b=E.bank['lib:'+p.dataset.p]; if (b) playSfx({type:'custom',buf:b.buf,vol:1}); else { const au=new Audio('sfx/lib/'+p.dataset.p+'.mp3'); au.play().catch(()=>{}); } }
-    if (a) addLibSound(a.dataset.a); }; }); }
+function sfxLibHTML(){ const row=([k,l])=>`<div class="sl-row" data-p="${k}"><button class="sl-play" data-p="${k}" aria-label="Přehrát">${I('play')}</button><span data-notr>${l}</span><button class="sl-add" data-a="${k}" aria-label="Přidat">${I('plus')}</button></div>`;
+  return `<div class="clabel">Knihovna zvuků</div><div class="note">Klepnutí na zvuk = přehraje se. Tlačítko + ho teprve přidá na místo hlavy (pak ho na stopě posuneš prstem).</div><div class="sfxlib auLib"><div class="sl-cat">Efekty</div>${E.SFXLIB.map(row).join('')}<div class="sl-cat">Memes</div>${E.SFXMEME.map(row).join('')}</div>`; }
+function bindSfxLib(){ document.querySelectorAll('.auLib').forEach(lb=>{ lb.onclick=e=>{ const a=e.target.closest('[data-a]'), p=e.target.closest('[data-p]');
+    if (a){ addLibSound(a.dataset.a); return; }
+    if (p){ previewSnd(p.dataset.p); lb.querySelectorAll('.sl-row.pl').forEach(x=>x.classList.remove('pl')); const r=p.closest('.sl-row'); if (r) r.classList.add('pl'); } }; }); }
 function pAudio(){
   const a=(E.audios||[]).find(x=>x.id===selAud);
   if (!a) return `<div class="mixhead"><svg class="ic grad"><use href="#i-music"/></svg><div><b>Zvuk</b><small>Přidej hudbu nebo zvuk z telefonu. Položí se na místo hlavy.</small></div></div><button class="btn primary" id="auAdd">${I('plus')} Přidat zvuk ze zařízení</button>${sfxLibHTML()}`;
