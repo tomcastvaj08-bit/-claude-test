@@ -400,10 +400,10 @@ function syncTop(){ $('undoBtn').disabled=hi<=0; $('redoBtn').disabled=hi>=hist.
 function togglePlay(){
   if (PB.on){ pbStop(); return; }
   if (swap){ endSwap(false); return; }
-  const needPB = (E.clips && (E.clips.length>1 || E.clips.some(c=>E.clipSp(c)!==1))) || (E.audios&&E.audios.length);
+  const ovA=ovAudioList(); const needPB = (E.clips && (E.clips.length>1 || E.clips.some(c=>E.clipSp(c)!==1||c.mute))) || (E.audios&&E.audios.length) || ovA.length;
   // vložené klipy / hudba: počkat na zvuk (jinak by se přehrávalo bez nich)
-  if (hasExt() || (E.audios&&E.audios.length)){ if (PB.waiting) return; PB.waiting=true; $('playBtn').innerHTML=I('pause');
-    Promise.all([pbDecode(), pbExtAudio()]).then(()=>{ PB.waiting=false; pbStart(); }); return; }
+  if (hasExt() || (E.audios&&E.audios.length) || ovA.length){ if (PB.waiting) return; PB.waiting=true; $('playBtn').innerHTML=I('pause');
+    Promise.all([pbDecode(), pbExtAudio(ovA.map(o=>o.asset))]).then(()=>{ PB.waiting=false; pbStart(); }); return; }
   if (needPB && PB.bufFor===videoURL && PB.buf && PB.buf!=='none'){ pbStart(); return; }
   if (needPB) pbDecode();
   if (vid.paused){ ensureAC(); const pr=vid.play(); if (pr && pr.catch) pr.catch(e=>{ console.warn('play',e); $('playBtn').innerHTML=I('play'); $('fsPlay').innerHTML=I('play'); }); }
@@ -609,6 +609,8 @@ async function pbDecode(){
 }
 // zvuk vložených klipů a zvukových stop (dekóduje se jednou na soubor)
 PB.abuf={};
+// overlaye se zapnutým zvukem (video, normální rychlost) – jejich zvuk hraje přes Web Audio, nezávisle na vypnutém zvuku klipu
+function ovAudioList(){ return (E.overlays||[]).filter(o=>o.audio && !o.full && (o.speed||1)===1 && o.src && o.src.tagName==='VIDEO' && ovAssets[o.asset]); }
 async function pbExtAudio(more){
   const ids=new Set([...(E.clips||[]).filter(c=>c.a).map(c=>c.a), ...(E.audios||[]).map(a=>a.asset), ...(more||[])]);
   await Promise.all([...ids].map(async id=>{ if (PB.abuf[id]!==undefined || !ovAssets[id]) return;
@@ -633,6 +635,9 @@ function pbStart(){
     const skip=Math.max(0,T-a.s), len=a.e-a.s-skip; if (len<=0.01) continue;
     const g=AC.createGain(); g.connect(PB.mgain); schedGain(g,a,T,at);
     const n=AC.createBufferSource(); n.buffer=b; n.connect(g); n.start(at(a.s), (a.off||0)+skip, len); PB.nodes.push(n); }
+  // zvuk overlayů (hraje dokola jako jejich obraz, od místa o.in) – nezávislý na vypnutém zvuku klipu
+  for (const o of ovAudioList()){ const b=PB.abuf[o.asset]; if (!b || b==='none' || o.e<=T) continue; const s0=Math.max(T,o.s), len=o.e-s0; if (len<=0.01) continue;
+    const off=((o.in||0)+(s0-o.s))%Math.max(0.05,b.duration); const n=AC.createBufferSource(); n.buffer=b; n.loop=true; n.connect(PB.mgain); n.start(at(s0), off); n.stop(at(o.e)); PB.nodes.push(n); }
   // zvuk vložených klipů
   L.forEach((c,k)=>{ if (!c.a || c.mute) return; const b=PB.abuf[c.a], o=st[k], d=E.clipDur(c); if (!b || b==='none' || o+d<=T || E.clipSp(c)!==1) return;
     const g=AC.createGain(); g.gain.value=(c.vol??100)/100; g.connect(PB.gain);
@@ -1589,7 +1594,7 @@ function syncOverlays(t,playing){
   for (const o of E.overlays){ const el=o.src; if (!el || el.tagName!=='VIDEO') continue;
     if (t<o.s || t>o.e){ if (!el.paused) el.pause(); continue; }
     const want=E.ovTime(o,t), sp=o.speed||1;
-    el.muted = !o.audio || sp!==1;   // zvuk overlaye jen když je zapnutý (a bez změny rychlosti) – vypnutý zvuk klipu ho neovlivní
+    el.muted = PB.on || !o.audio || sp!==1;   // při přehrávání hraje zvuk overlaye přes Web Audio (nezávisle na vypnutém zvuku klipu)
     if (el.playbackRate!==sp) el.playbackRate=sp;
     if (playing){ if (el.paused) el.play().catch(()=>{}); if (Math.abs(el.currentTime-want)>0.15) el.currentTime=want; }
     else { if (!el.paused) el.pause(); if (Math.abs(el.currentTime-want)>0.03 && !el.seeking) el.currentTime=want; }
