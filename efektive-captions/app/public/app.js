@@ -12,23 +12,33 @@ function homeMsg(m){ let el=document.getElementById('homeMsg'); if (!el){ el=doc
 // rádce „Pozor!“: hlava maskota, zdvižený prst a animovaný skicovaný vykřičník (stejný fixový styl jako maskot) – u každé hlášky
 let mzN=0;
 function mzHTML(){ const n=++mzN, f='mzr'+n, p='mzp'+n;
-  return `<svg class="mz" viewBox="0 0 122 150" aria-hidden="true"><defs>
-  <filter id="${f}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="2"><animate attributeName="seed" values="2;5;8" dur="0.42s" repeatCount="indefinite" calcMode="discrete"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
-  <pattern id="${p}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><rect width="9" height="9" fill="#38b347"/><path d="M0 4.5h9M4.5 0v9" stroke="#17702b" stroke-width="2.2"/></pattern></defs>
-  <image href="maskot-head.png" x="-2" y="42" width="96" height="96"/>
-  <g class="mz-hand" filter="url(#${f})">
-    <path d="M83 152 L79 113 L105 109 L112 152 Z" fill="url(#${p})" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M79.5 113 C77 101 81 93 89 92 C96 91 103 93 105 100 L105 109 Z" fill="#e2659f" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M87.5 94 C86.5 81 86.5 71 88.5 64 C89.8 59.5 95.2 59.5 96.3 64 C97.6 71 97.4 83 97 93" fill="#e2659f" stroke="#111" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M91 100 c3 -1.2 6.5 -1.2 10 0 M90.5 105 c3.5 -1.2 7.5 -1.2 11 0" stroke="#111" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    <path d="M90.3 66.5 c1.6 -2.2 3.9 -2.2 5 0" stroke="#111" stroke-width="1.3" fill="none"/>
-    <path d="M84 98 c-2 4 -2 8 0 11" stroke="#b8457c" stroke-width="2" fill="none" opacity=".7"/>
+  // celá postava rádce (bez oříznutí), levá ruka zvednutá a mává; ruka i vykřičník dokreslené ve stejném fixovém stylu
+  return `<svg class="mz" viewBox="-58 -6 210 530" aria-hidden="true"><defs>
+  <filter id="${f}" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="2"><animate attributeName="seed" values="2;5;8" dur="0.42s" repeatCount="indefinite" calcMode="discrete"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+  <pattern id="${p}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="9" height="9" fill="#3aa83f"/><rect width="4.5" height="4.5" fill="#2b8a34"/><path d="M0 4.5h9M4.5 0v9" stroke="#145c25" stroke-width="1.6"/></pattern></defs>
+  <image href="maskot-wave.png" x="0" y="0" width="148" height="520"/>
+  <path d="M34.5 123 C33 140 35 160 33.5 178 C33 186 34 192 34 197" stroke="#111" stroke-width="2.4" fill="none" stroke-linecap="round" filter="url(#${f})"/>
+  <g class="mz-arm" filter="url(#${f})">
+    <path d="M41 124 L23 136 L-1 98 L17 86 Z" fill="url(#${p})" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
+    <g class="mz-fore">
+      <circle cx="8" cy="92" r="10.5" fill="url(#${p})" stroke="#111" stroke-width="2.6"/>
+      <path d="M18 92 L14 50 L-6 51 L-2 93 Z" fill="url(#${p})" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M-6 56 C1 54 8 54 14 55" stroke="#111" stroke-width="2" fill="none"/>
+      <g fill="#d9649c" stroke="#111" stroke-width="2.2" stroke-linejoin="round">
+        <rect x="-9.5" y="18" width="5.6" height="22" rx="2.8" transform="rotate(-12 -6.7 40)"/>
+        <rect x="-3.4" y="13" width="5.8" height="26" rx="2.9" transform="rotate(-4 -0.5 39)"/>
+        <rect x="2.8" y="13.5" width="5.8" height="26" rx="2.9" transform="rotate(4 5.7 39)"/>
+        <rect x="8.6" y="18.5" width="5.4" height="22" rx="2.7" transform="rotate(12 11.3 40)"/>
+        <rect x="13" y="32" width="5.6" height="15" rx="2.8" transform="rotate(48 15.8 46)"/>
+        <path d="M-9 36 C-10 46 -6 52 3 52 C11 52 16 47 15 37 Z"/>
+      </g>
+      <path d="M-2 44 c2 2 5 2 7 0" stroke="#b03e78" stroke-width="1.6" fill="none"/>
+    </g>
   </g>
   <g class="mz-ex" filter="url(#${f})">
-    <path d="M97.5 4 L115 6.5 L108.5 40 L101 40 Z" fill="#ffb21e" stroke="#111" stroke-width="2.8" stroke-linejoin="round"/>
-    <path d="M101.5 10 l5.5 27 M106.5 8.5 l3.5 17 M99.5 7 l4 14" stroke="#e57f06" stroke-width="1.8" stroke-linecap="round"/>
-    <ellipse cx="104.5" cy="50.5" rx="5.8" ry="5.2" fill="#ffb21e" stroke="#111" stroke-width="2.8"/>
-    <path d="M103 49 l3 3" stroke="#e57f06" stroke-width="1.6"/>
+    <path d="M-48 -2 L-28 1 L-35 40 L-44 40 Z" fill="#ffb21e" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-43 5 l5 30 M-37 3 l3 19" stroke="#e57f06" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="-40.5" cy="52" rx="6.5" ry="6" fill="#ffb21e" stroke="#111" stroke-width="3"/>
   </g></svg>`; }
 // hláška: z boku obrazovky vykoukne rádce (obličej + mávající ruka + vykřičník) na 3 s; klepnutí na něj ukáže text hlášky
 let mzMsg='';

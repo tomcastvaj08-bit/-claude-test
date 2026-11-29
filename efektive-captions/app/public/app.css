@@ -754,3 +754,14 @@ body.tlmax .tl-in{height:calc(330px + var(--ol)*var(--olh))}
 .mzbub.on{display:block;animation:mzpop .3s cubic-bezier(.2,1.5,.4,1) both}
 .mzbub .mzx{position:absolute;top:4px;right:4px;width:30px;height:30px;border:0;border-radius:50%;background:#f1f1f1;color:#111;font-size:14px;cursor:pointer}
 .mzpeek .mz{transform:scaleX(-1)}
+/* celý rádce mává z boku obrazovky */
+.mzpeek{width:96px;height:242px;bottom:calc(112px + env(safe-area-inset-bottom))}
+.mzpeek.on{transform:translateX(4%) rotate(-5deg);transform-origin:100% 100%}
+.mzpeek .mz{width:96px;height:242px;transform:none}
+.mz-arm{transform-origin:32px 130px;transform-box:view-box;animation:mzarmup .4s cubic-bezier(.2,1.4,.4,1) both}
+.mz-fore{transform-origin:8px 92px;transform-box:view-box;animation:mzwave2 .46s ease-in-out .35s 5}
+.mzpeek .mz-hand{animation:none}
+.mzpeek .mz-ex{transform-origin:-40px 30px;transform-box:view-box}
+@keyframes mzarmup{from{transform:rotate(70deg)}to{transform:rotate(0)}}
+@keyframes mzwave2{0%,100%{transform:rotate(0)}30%{transform:rotate(-24deg)}70%{transform:rotate(16deg)}}
+.mzbub{right:104px;bottom:calc(250px + env(safe-area-inset-bottom))}
