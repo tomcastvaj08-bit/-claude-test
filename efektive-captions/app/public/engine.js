@@ -231,7 +231,7 @@ E.TEMPLATES = {
     pv:'<span style="font-family:\'Russo One\';font-weight:400;color:#fff;text-shadow:0 3px 4px rgba(0,0,0,.7)">to říkají</span><br><b style="font-family:\'Russo One\';font-weight:400;background:linear-gradient(90deg,#1abb1c,#b4f2b4 48%,#1abb1c);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 6px #1aa81c)">BANKY,</b>'};
   // EROFEST: Unbounded (hlavní řádek) + Space Grotesk (vedlejší), červená z webu → červená z loga, 3D lesk, soft glow 28
   T.erofest={cat:'trending', d3:true, name:'', set:{...B, fontMain:'"Space Grotesk"',wMain:500,fontEm:'"Unbounded"',wEm:900,mainItalic:false,emItalic:false,
-    track:-2,trackEm:-3,emScale:128,gap:74,cText:'#ffffff',cText2:'#d4d4d4',...col('#FF4757','#E31513','#f22a37'),gradHold:0.3,
+    track:-2,trackEm:-3,emScale:128,gap:74,rowDy3:-10,cText:'#ffffff',cText2:'#d4d4d4',...col('#FF4757','#E31513','#f22a37'),gradHold:0.3,
     gloss:'gloss',glossAmt:70,glossOn:'main',softMain:28,softSec:28,negativ:false,extrude:0,extrudeStyle:'light',tilt:0,tiltAlt:false,tiltX:0},
     pv:'<span style="font-family:\'Space Grotesk\';font-weight:500;color:#e8e8e8">začněte mě</span><br><b style="font-family:Unbounded;font-weight:900;background:linear-gradient(#FF4757,#E31513);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 5px rgba(255,71,87,.45))">Sledovat</b>'};
   E.TEMPLATES=T;
