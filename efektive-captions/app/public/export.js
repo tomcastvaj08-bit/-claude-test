@@ -222,7 +222,7 @@ X.canPrecise = () => !!(window.VideoEncoder && window.VideoFrame && window.Mp4Mu
 
 function seek(v,t){ return new Promise(r=>{ let ok=false; const done=()=>{ if(ok) return; ok=true; v.removeEventListener('seeked',done); r(); }; v.addEventListener('seeked',done); v.currentTime=t; setTimeout(done,4000); }); }
 // počká, až prohlížeč opravdu vykreslí snímek (Safari/Chrome)
-function frameReady(v){ return new Promise(r=>{ if (v.requestVideoFrameCallback){ let ok=false; v.requestVideoFrameCallback(()=>{ ok=true; r(); }); setTimeout(()=>{ if(!ok) r(); },120); } else r(); }); }
+function frameReady(v){ return new Promise(r=>{ if (v.requestVideoFrameCallback){ let ok=false; v.requestVideoFrameCallback(()=>{ ok=true; r(); }); setTimeout(()=>{ if(!ok) r(); },250); } else r(); }); }
 
 /* opts: {file, src(url), w, h, fps, mode:'full'|'captions', mute, behind(bool), onP(pct,msg), cancel:{v:false}} */
 X.exportVideo = async (opts) => {
@@ -382,11 +382,11 @@ X.exportVideo = async (opts) => {
         // snímek, který je ve videu vidět uprostřed tohoto výstupního snímku (přesná mřížka výstupu, ne 30fps mřížka):
         // u videa z iPhonu (proměnná snímková frekvence, 29,97 / 24 fps) se tak žádný snímek nepřeskočí ani nezdvojí navíc → plynulé
         const sp0=ck?E.clipSp(ck):1, fr=await srcAt(o2s(t)+0.5/fps*sp0); const a=performance.now(); PF.dec+=a-pf1;
-        if (!src){ await seek(v,o2s(tv)); await frameReady(v); E.render(t); }   // dekodér selhal → přetáčení
+        if (!src){ await seek(v,o2s(tv)+0.5/(opts.videoFps||fps)*(ck?E.clipSp(ck):1)); await frameReady(v); E.render(t); }   // dekodér selhal → přetáčení
         else E.render(t, fr ? {frameDraw:(c,W,H)=>src.draw(c,fr,W,H), frameT:fr.timestamp/1e6-(src.first||0)} : {});   // frameT = přesný čas snímku (stabilizace)
         PF.ren+=performance.now()-a;
       } else {
-        await seek(v,o2s(tv)); await frameReady(v);
+        await seek(v,o2s(tv)+0.5/(opts.videoFps||fps)*(ck?E.clipSp(ck):1)); await frameReady(v);
         if (ctxBehind){ try{ const m=await AI.segment(v,Math.round(w/3),Math.round(h/3)); E.personMask=()=>m; }catch(e){} }
         const a=performance.now(); PF.dec+=a-pf1;
         E.render(t); PF.ren+=performance.now()-a;
