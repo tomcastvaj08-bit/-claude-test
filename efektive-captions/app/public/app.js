@@ -724,8 +724,8 @@ function setVal(key,val,noHist){
   if (!noHist) changed(); else { scheduleSave(); }
 }
 // volby, které má jen pár šablon (Styl 25) – při přepnutí na jinou šablonu se vrátí na vypnuto, ať se nepřenesou
-const TPL_OWN=['minMainWords','breakComma','balanceEnd','glowSec','slideIn','shineAmt','fitW'];
-const TPL_DEF={shineAmt:100};   // výchozí hodnota, když ji šablona nemá (místo prázdné)
+const TPL_OWN=['minMainWords','breakComma','balanceEnd','glowSec','slideIn','shineAmt','fitW','softMain','softSec'];
+const TPL_DEF={shineAmt:100,softMain:0,softSec:0};   // výchozí hodnota, když ji šablona nemá (místo prázdné)
 function tplOwn(set){ const o={...set}; for (const k of TPL_OWN) if (!(k in o)) o[k]=(k in TPL_DEF)?TPL_DEF[k]:null; return o; }
 function setMany(obj){ for (const [k,v] of Object.entries(obj)) setVal(k,v,true); changed(); }
 function scopeHTML(){ const T=txtSel(); if (T) return `<div class="txtban">${I('type')} Upravuješ textovou vrstvu „${esc(String(T.text).slice(0,24))}“<button class="btn small" id="txtToText">${I('type')} Text, čas, maska</button><button class="btn small" id="txtBack">${I('x')} Zpět na titulky</button></div>`;

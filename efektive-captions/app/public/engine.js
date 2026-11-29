@@ -146,6 +146,8 @@ E.FONTS = [
   [ST('Snell Roundhand','"Pinyon Script", "Dancing Script", cursive'),700,'Snell Roundhand'],['"Pinyon Script"',400,'Pinyon Script (jako Snell, s háčky)'],
   ['"Playfair Display"',700,'Playfair'],['"Playfair Display"',900,'Playfair Black'],['"Playfair Display"',900,'Playfair Black Italic',true],
   ['"Russo One"',400,'Russo One (hranaté, oblé rohy)'],['"Archivo Expanded"',900,'Archivo Expanded Black (široké, tučné)'],['"Archivo SemiExpanded"',900,'Archivo SemiExpanded Black'],['"Saira Expanded"',900,'Saira Expanded Black (široké, hranaté)'],['"Saira Expanded"',800,'Saira Expanded (široké, hranaté)'],['"Saira"',900,'Saira Black'],['"Saira"',700,'Saira Bold'],
+  ['"Unbounded"',900,'Unbounded Black (EROFEST)'],['"Unbounded"',700,'Unbounded Bold'],['"Unbounded"',500,'Unbounded Medium'],
+  ['"Space Grotesk"',700,'Space Grotesk Bold'],['"Space Grotesk"',500,'Space Grotesk Medium (EROFEST)'],['"Space Grotesk"',400,'Space Grotesk Regular'],
   ['"Anton"',400,'Anton'],['"Bebas Neue"',400,'Bebas Neue'],['"Oswald"',700,'Oswald'],['"Nunito"',900,'Nunito Black'],
 ];
 
@@ -227,6 +229,11 @@ E.TEMPLATES = {
     glow:95,glowMode:'always',glowSec:true,glowSecMul:0.85,bloom:100,shadowSize:32,shadowA:122,shadowDist:28,cShadow:'#000000',extrude:0,negativ:false,gloss:'off',punct:true,
     caseMain:'upper',caseSec:'none',capMain3:false,anim:'glowslide',slideIn:true,shineAmt:60,fitW:0.9,enter:'none',enterBy:'line',fadeOut:false,exitScale:null,exitDur:0.001,fxShine:false,fxFlicker:false,fxWiggle:false,wiggle:0},
     pv:'<span style="font-family:\'Russo One\';font-weight:400;color:#fff;text-shadow:0 3px 4px rgba(0,0,0,.7)">to říkají</span><br><b style="font-family:\'Russo One\';font-weight:400;background:linear-gradient(90deg,#1abb1c,#b4f2b4 48%,#1abb1c);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 6px #1aa81c)">BANKY,</b>'};
+  // EROFEST: Unbounded (hlavní řádek) + Space Grotesk (vedlejší), červená z webu → červená z loga, 3D lesk, soft glow 28
+  T.erofest={cat:'trending', d3:true, name:'', set:{...B, fontMain:'"Space Grotesk"',wMain:500,fontEm:'"Unbounded"',wEm:900,mainItalic:false,emItalic:false,
+    track:-2,trackEm:-3,emScale:128,gap:74,cText:'#ffffff',cText2:'#d4d4d4',...col('#FF4757','#E31513','#f22a37'),gradHold:0.3,
+    gloss:'gloss',glossAmt:70,glossOn:'main',softMain:28,softSec:28,negativ:false,extrude:0,extrudeStyle:'light',tilt:0,tiltAlt:false,tiltX:0},
+    pv:'<span style="font-family:\'Space Grotesk\';font-weight:500;color:#e8e8e8">začněte mě</span><br><b style="font-family:Unbounded;font-weight:900;background:linear-gradient(#FF4757,#E31513);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 5px rgba(255,71,87,.45))">Sledovat</b>'};
   E.TEMPLATES=T;
   // názvy podle pořadí v nabídce: Styl 1, Styl 2, … (bez jmen klientů)
   let n=0; for (const t of Object.values(E.TEMPLATES)) t.name='Styl '+(++n);
@@ -426,7 +433,7 @@ const easeElastic = x => x===0?0:x===1?1:Math.pow(2,-10*x)*Math.sin((x*10-0.75)*
 E.ease={easeBack,easeBounce,easeElastic};
 // ČEŠTINA VŽDY CELÁ: (1) systémové písmo (iPhone), které nemá všechna česká písmena, se nepoužije – celý text jde
 // náhradním písmem ze stacku (žádné míchání písem v jednom slově); (2) u přibalených písem se hned načte i část s háčky/čárkami.
-const CZ_TEST='ÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž', BUNDLED=new Set(['Russo One','Archivo Expanded','Archivo SemiExpanded','Inter Tight','Inter','Montserrat','Poppins','Roboto','Rubik','Nunito','Playfair Display','Libre Baskerville','Courier Prime','Bodoni Moda','Caveat','Dancing Script','Anton','Bebas Neue','Oswald','Outfit','Open Sans','Pinyon Script','Schibsted Grotesk','Saira','Saira Expanded']);
+const CZ_TEST='ÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž', BUNDLED=new Set(['Russo One','Archivo Expanded','Archivo SemiExpanded','Inter Tight','Inter','Montserrat','Poppins','Roboto','Rubik','Nunito','Playfair Display','Libre Baskerville','Courier Prime','Bodoni Moda','Caveat','Dancing Script','Anton','Bebas Neue','Oswald','Outfit','Open Sans','Pinyon Script','Schibsted Grotesk','Saira','Saira Expanded','Unbounded','Space Grotesk']);
 const czCache=new Map(), czLoaded=new Set();
 function famList(st){ return (st.match(/"[^"]+"|'[^']+'|[^,]+/g)||[]).map(x=>x.trim()).filter(Boolean); }
 function czOk(name){ const tc=(czOk.c||(czOk.c=document.createElement('canvas').getContext('2d'))); const w=f=>{ tc.font=`100px ${name}, ${f}`; return CZ_TEST.split('').map(ch=>tc.measureText(ch).width.toFixed(1)).join(); }; return w('monospace')===w('serif'); }
