@@ -1053,7 +1053,7 @@ function project3D(src, bx, by, S, target){
 // ---------- OVERLAY (nálepky / obrázky přes video) ----------
 // o = {id, src:Image|Video|null, emoji?, s, e, x, y (střed v %), w (% šířky), rot, anim, wiggle, above}
 // čas uvnitř video overlaye: od začátku overlaye, se zpomalením / zrychlením (speed), dokola
-E.ovTime=(o,t)=>{ const el=o.src, d=(el&&el.duration&&isFinite(el.duration))?el.duration:0, v=Math.max(0,(t-o.s)*(o.speed||1)); return d>0.05 ? (v % d) : v; };
+E.ovTime=(o,t)=>{ const el=o.src, d=(el&&el.duration&&isFinite(el.duration))?el.duration:0, v=Math.max(0,(t-o.s)*(o.speed||1)+(o.in||0));   /* o.in = od kterého místa overlay hraje (po rozstřižení) */ return d>0.05 ? (v % d) : v; };
 E.drawOverlay = (c, o, t) => {
   if (o.emoji) return;   // emoji nálepky už aplikace nemá (ani ze starých projektů)
   if (t<o.s || t>o.e) return;

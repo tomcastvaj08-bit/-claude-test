@@ -107,11 +107,13 @@ button,select,input,textarea{font:inherit;color:inherit}
 .tl{position:relative;flex:none;background:#0b0b0d;border-top:1px solid var(--line);padding-bottom:4px}
 .tl-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}
 .tl-scroll::-webkit-scrollbar{display:none}
-.tl-in{position:relative;height:178px}
+.tl-in{position:relative;--ol:1;--olh:17px;height:calc(170px + var(--ol)*var(--olh))}
 .tr{position:absolute;left:0;right:0;height:26px}
 .tr-v{top:6px;height:30px;display:flex}
 .tr-v img{height:30px;flex:none;object-fit:cover;opacity:.8}
-.tr-c{top:52px}.tr-c2{top:80px;height:24px}.tr-z{top:108px;height:15px}.tr-o{top:125px;height:15px}
+.tr-c{top:52px}.tr-c2{top:80px;height:24px}.tr-z{top:108px;height:15px}.tr-o{top:125px;height:calc(var(--ol)*var(--olh) - 2px)}
+.tr-o .ob{top:calc(var(--ln,0)*var(--olh));bottom:auto;height:calc(var(--olh) - 2px)}
+.ob.th{background-size:auto 100%;background-repeat:repeat-x;text-shadow:0 1px 2px #000}
 .cb,.zb,.ob{position:absolute;top:0;bottom:0;border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;display:flex;align-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .cb{background:#d97706;color:#fff;border:1px solid #f59e0b}
 .cb.cur{background:var(--acc);outline:2px solid #fff;z-index:2}
@@ -474,7 +476,7 @@ button.pro.on{background:var(--green)}
 .look span{font-size:12px;font-weight:700;white-space:nowrap}
 
 /* timeline: zvýrazněné objekty + shine */
-.tr-x{top:142px;height:15px}
+.tr-x{top:calc(125px + var(--ol)*var(--olh));height:15px}
 .xb,.sb{position:absolute;top:0;bottom:0;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;padding:0 10px;display:flex;align-items:center;gap:4px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .xb{background:#0f5f55;color:#c8fff4;border:1px solid #27e1c1}
 .xb .ic{width:11px;height:11px}
@@ -484,9 +486,10 @@ button.pro.on{background:var(--green)}
 .xb.sh{background:linear-gradient(180deg,#ffe08a,#f5b301);color:#3a2a00;border-color:#fff2c4}
 
 /* zvuková stopa + vložený klip */
-.tr-a{top:160px;height:15px}
+.tr-a{top:calc(143px + var(--ol)*var(--olh));height:24px}
 .ab{position:absolute;top:0;bottom:0;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;padding:0 10px;display:flex;align-items:center;gap:4px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;background:#1e3a8a;color:#dbeafe;border:1px solid #60a5fa}
 .ab .ic{width:11px;height:11px}
+.ab{text-shadow:0 1px 2px rgba(0,0,0,.8);align-items:flex-start;padding-top:1px}
 .ab.cur{outline:2px solid #60a5fa}
 .ab .hl,.ab .hr{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize}.ab .hl{left:0}.ab .hr{right:0}
 .vb.ext{background:#2a2350;border-color:#8b5cf6}
@@ -678,3 +681,23 @@ body.ph-camon{overflow:hidden}
 .txtban .btn{margin-left:auto}
 .ob.tx{background:linear-gradient(90deg,#ffb020,#ff7a1a);color:#1a0d00}
 .sepline{height:1px;background:rgba(127,127,127,.25);margin:12px 0}
+
+/* LUPA: velká timeline přes celou obrazovku, malý náhled videa vpravo nahoře */
+body.tlmax #editor.on{max-width:none;padding-top:calc(min(30vh,52vw) + env(safe-area-inset-top) + 14px)}
+body.tlmax #editor .etop,body.tlmax #editor .panel,body.tlmax #editor .bnav,body.tlmax #editor .grab,body.tlmax #editor .tl-tools,body.tlmax #layersBtn,body.tlmax #kfTop,body.tlmax #fsBtn{display:none!important}
+body.tlmax #editor .stage{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:6px;width:min(34vw,300px);height:min(30vh,52vw);flex:none;z-index:40;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+body.tlmax #editor .ctrl{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:6px;right:calc(min(34vw,300px) + 14px);flex-wrap:wrap;gap:6px;z-index:41;border:1px solid var(--line);border-radius:10px;padding:8px}
+body.tlmax #editor .ctrl .tm{width:100%;font-size:15px;font-weight:700;color:var(--text)}
+body.tlmax #editor .ctrl-c,body.tlmax #editor .ctrl-r{flex:0 0 auto;gap:4px}
+body.tlmax #tlMaxBtn{background:var(--acc);color:#fff;border-radius:50%}
+body.tlmax #editor .tl{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+body.tlmax #editor .tl-scroll{flex:1 1 auto;max-height:none!important;overflow:auto;touch-action:pan-x pan-y}
+body.tlmax .tl-in{--olh:34px;height:calc(300px + var(--ol)*var(--olh))}
+body.tlmax .tr-v{height:64px}body.tlmax .vb{height:64px}body.tlmax .vb img,body.tlmax .tr-v img{height:64px}
+body.tlmax .tr-c{top:80px;height:40px}body.tlmax .tr-c2{top:126px;height:36px}body.tlmax .tr-z{top:168px;height:26px}body.tlmax .tr-o{top:200px}
+body.tlmax .tr-x{top:calc(200px + var(--ol)*var(--olh));height:28px}body.tlmax .tr-a{top:calc(234px + var(--ol)*var(--olh));height:50px}
+body.tlmax .cb,body.tlmax .zb,body.tlmax .ob,body.tlmax .ab,body.tlmax .xb{font-size:13px}
+body.tlmax .vtr{transform:scale(1.4)}
+body.tlmax .tl-head{height:100%;z-index:5}
+body.tlmax .tr-a{height:64px}
+.tl-head{height:calc(100% - 4px)}

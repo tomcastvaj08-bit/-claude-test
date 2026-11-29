@@ -39,7 +39,7 @@ X.buildAudio = async (file, duration, mute, ovAudio, blobs) => {
     else { const s=off.createBufferSource(); s.buffer=decoded; s.connect(off.destination); s.start(0); }
   }
   // zvuk video overlayů (opakuje se dokola jako obraz overlaye)
-  for (const a of (ovAudio||[])){ try{ const b=await off.decodeAudioData(await a.blob.arrayBuffer()); const s=off.createBufferSource(); s.buffer=b; s.loop=true; s.connect(off.destination); s.start(Math.max(0,a.s)); s.stop(Math.min(duration,a.e)); }catch(e){ console.warn('Zvuk overlaye nejde přidat',e); } }
+  for (const a of (ovAudio||[])){ try{ const b=await off.decodeAudioData(await a.blob.arrayBuffer()); const s=off.createBufferSource(); s.buffer=b; s.loop=true; s.connect(off.destination); s.start(Math.max(0,a.s), b.duration>0?((a.off||0)%b.duration):0); s.stop(Math.min(duration,a.e)); }catch(e){ console.warn('Zvuk overlaye nejde přidat',e); } }
   // vložené klipy (vlastní zvuk) a zvukové stopy (hudba ze zařízení)
   const dec={}; const get=async id=>{ if (dec[id]!==undefined) return dec[id]; dec[id]=null; const b=blobs&&blobs[id]; if (b){ try{ dec[id]=await decodeVideoAudio(b); }catch(e){ console.warn('Zvuk souboru nejde přidat',id,e); } } return dec[id]; };
   if (!mute && E.clips){ let o=0; for (const c of E.clips){ const d=E.clipDur(c); if (c.a && !c.mute && E.clipSp(c)===1){ const b=await get(c.a); if (b){ const g=off.createGain(); g.gain.value=(c.vol??100)/100; g.connect(off.destination); const s=off.createBufferSource(); s.buffer=b; s.connect(g); s.start(o, c.s, Math.min(d, Math.max(0.01,b.duration-c.s))); } } o+=d; } }
