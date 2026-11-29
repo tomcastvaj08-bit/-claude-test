@@ -30,7 +30,19 @@ function mzHTML(){ const n=++mzN, f='mzr'+n, p='mzp'+n;
     <ellipse cx="104.5" cy="50.5" rx="5.8" ry="5.2" fill="#ffb21e" stroke="#111" stroke-width="2.8"/>
     <path d="M103 49 l3 3" stroke="#e57f06" stroke-width="1.6"/>
   </g></svg>`; }
-function toast(m,ms){ const t=$('toast'); t.innerHTML=mzHTML()+`<span class="tmsg"></span>`; t.querySelector('.tmsg').textContent=m; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),ms||Math.min(9000,2600+String(m).length*45)); }
+// hláška: z boku obrazovky vykoukne rádce (obličej + mávající ruka + vykřičník) na 3 s; klepnutí na něj ukáže text hlášky
+let mzMsg='';
+function mzPeek(m,stay){ mzMsg=String(m); let p=$('mzPeek');
+  if (!p){ p=document.createElement('button'); p.id='mzPeek'; p.className='mzpeek'; p.type='button'; p.setAttribute('aria-label','Rádce – zobrazit hlášku'); p.setAttribute('data-notr',''); document.body.appendChild(p);
+    p.onclick=e=>{ e.stopPropagation(); clearTimeout(mzPeek._t); mzBubble(mzMsg); }; }
+  const bb=$('mzBub'); if (bb && bb.classList.contains('on')){ bb.querySelector('.mzt').textContent=mzMsg; }
+  p.innerHTML=mzHTML(); p.classList.remove('on','out'); void p.offsetWidth; p.classList.add('on');
+  clearTimeout(mzPeek._t); mzPeek._t=setTimeout(()=>{ if (!($('mzBub')&&$('mzBub').classList.contains('on'))) mzHide(); },stay||3000); }
+function mzHide(){ const p=$('mzPeek'); if (p){ p.classList.add('out'); setTimeout(()=>p.classList.remove('on','out'),450); } }
+function mzBubble(m){ let b=$('mzBub'); if (!b){ b=document.createElement('div'); b.id='mzBub'; b.className='mzbub'; b.setAttribute('data-notr',''); b.innerHTML='<button class="mzx" aria-label="Zavřít">✕</button><div class="mzt"></div>'; document.body.appendChild(b);
+    b.querySelector('.mzx').onclick=()=>{ b.classList.remove('on'); mzHide(); }; }
+  b.querySelector('.mzt').textContent=m; b.classList.add('on'); clearTimeout(mzBubble._t); mzBubble._t=setTimeout(()=>{ b.classList.remove('on'); mzHide(); },Math.max(6000,String(m).length*70)); }
+function toast(m,ms){ mzPeek(m); }
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id)); }
 function fmt(t){ t=Math.max(0,t||0); const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+String(s).padStart(2,'0'); }
 function busy(title,sub,p){ $('busyT').textContent=title; $('busyS').textContent=sub||''; $('busyBar').style.width=(p*100)+'%'; $('busyP').textContent=Math.round(p*100)+' %'; }
@@ -232,7 +244,7 @@ function loadVideo(file){
   });
 }
 const FPS_MSG=f=>`Video má jen ${f.toFixed(1)} snímků za sekundu, proto bude sekané. Bohužel je to exportem z CapCutu v kombinaci s iPhonem – není to chyba naší aplikace. CapCut uloží video s proměnným počtem snímků, když v něm spojíš klipy s různou snímkovou frekvencí (třeba AI video 24 fps a záběry z telefonu 60 fps), a iPhone takové video při výběru převede a půlku snímků zahodí. Pokud můžeš, uprav a vyexportuj video ideálně v aplikaci Edits. V CapCutu pomůže dát při exportu snímkovou frekvenci 30, případně ve výběru z Fotek klepnout na „Možnosti“ → „Aktuální“.`;
-function showFpsWarn(f){ let b=$('fpsWarn'); if (!b){ b=document.createElement('div'); b.id='fpsWarn'; b.className='fpswarn'; document.body.appendChild(b); }
+function showFpsWarn(f){ mzPeek(FPS_MSG(f),6000); return; let b=$('fpsWarn'); if (!b){ b=document.createElement('div'); b.id='fpsWarn'; b.className='fpswarn'; document.body.appendChild(b); }
   b.innerHTML=`<button class="fpsx" aria-label="Zavřít">✕</button>${mzHTML()}<div>${esc(FPS_MSG(f))}</div>`; b.classList.add('on'); b.querySelector('.fpsx').onclick=()=>b.classList.remove('on'); clearTimeout(window._fpsT); window._fpsT=setTimeout(()=>b.classList.remove('on'),20000); }
 // rozlišení náhledu podle skutečné velikosti na displeji (i Retina / velký náhled) → ostré titulky; max 1920 a ne víc než video
 function sizeCanvas(){
