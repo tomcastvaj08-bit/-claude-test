@@ -1068,12 +1068,13 @@ E.drawOverlay = (c, o, t) => {
     c.save(); c.setTransform(1,0,0,1,0,0); c.globalAlpha=1; try{ c.drawImage(s,(W-dw)/2,(H-dh)/2,dw,dh); }catch(e){} c.restore(); return;
   }
   const q=clamp(since/0.5), eo=1-Math.pow(2,-10*q), fadeOut=clamp(left/0.25);
-  let a=fadeOut, sx=1, sy=1, dx=0, dy=0, r=(o.rot||0)*Math.PI/180;
+  let a=o.anim==='none'?1:fadeOut, sx=1, sy=1, dx=0, dy=0, r=(o.rot||0)*Math.PI/180;   // bez animace = žádný příjezd ani odjezd (ani zeslabení)
   let wpx=W*o.w/100;
   const tro=o.trk?E.trkOffset(o.trk,t,o.x,o.y):null; if (tro && E.tracks[o.trk].scale) wpx*=tro.k;
   let h = wpx; if (o.src && (o.src.naturalWidth||o.src.videoWidth)) { const iw=o.src.naturalWidth||o.src.videoWidth, ih=o.src.naturalHeight||o.src.videoHeight; h=wpx*ih/iw; }
   const SRC=o._frame||o.src;   // při exportu předem přečtený snímek overlaye
   switch(o.anim){
+    case 'none': break;
     case 'standard': a*=eo; sx=sy=0.9+0.1*eo; break;
     case '3d': { const ang=(1-eo)*Math.PI/2; sx=Math.cos(ang); a*=clamp(q*3); dy=-(1-eo)*h*0.05; break; }
     case 'carousel3d': { const ang=since*1.6; sx=Math.cos(ang); a*=clamp(q*3)*(0.55+0.45*Math.abs(Math.cos(ang))); break; }

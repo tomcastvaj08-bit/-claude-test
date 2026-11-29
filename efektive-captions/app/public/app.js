@@ -1437,7 +1437,7 @@ binders.sfx=()=>{
   bindSfxLib(); };
 
 // ---------- OVERLAY ----------
-const OVANIM=[['standard','Standard'],['3d','3D'],['carousel3d','3D Carousel'],['circle','Circle Carousel'],['cards','Cards'],['pop','Pop In'],['slideR','Slide doprava'],['slideL','Slide doleva'],['slideU','Slide nahoru'],['slideD','Slide dolů']];
+const OVANIM=[['none','Bez animace'],['standard','Standard'],['3d','3D'],['carousel3d','3D Carousel'],['circle','Circle Carousel'],['cards','Cards'],['pop','Pop In'],['slideR','Slide doprava'],['slideL','Slide doleva'],['slideU','Slide nahoru'],['slideD','Slide dolů']];
 function pTexts(){
   const T=txtSel(), L=E.texts||[];
   let h=`<div class="clabel">${I('type')} Vlastní text (nápis navíc)</div>
@@ -1504,7 +1504,7 @@ function pOverlay(){
     <div class="clabel">Vrstva</div>
     <div class="chips" id="ovLayer"><div class="chip ${!E.ovAbove(o)?'on':''}" data-v="0">Pod titulky</div><div class="chip ${E.ovAbove(o)?'on':''}" data-v="1">Nad titulky</div></div>
     <button class="btn small" id="ovLayersOpen">${I('layers')} Všechny vrstvy (přetáhni prstem)</button>
-    <label class="ctl"><div class="lb"><span>Velikost</span><span>${o.w}%</span></div><input type="range" id="ovW" min="5" max="100" value="${o.w}"></label>
+    <label class="ctl"><div class="lb"><span>Velikost</span><span>${o.w}%</span></div><input type="range" id="ovW" min="5" max="200" value="${o.w}"></label><div class="btnrow"><button class="btn small" id="ovFill">${I('maximize')} Přes celou obrazovku</button></div><label class="ctl" style="display:none"></label>
     <label class="ctl"><div class="lb"><span>Rotace</span><span>${o.rot||0}°</span></div><input type="range" id="ovR" min="-180" max="180" value="${o.rot||0}"></label>
     <div class="clabel">Vzhled</div>
     ${oslider('Zaoblení rohů','ovRad',0,100,o.rad||0,' %')}
@@ -1523,6 +1523,7 @@ function pOverlay(){
   return h;
 }
 binders.overlay=()=>{
+  { const fb=$('ovFill'); if (fb) fb.onclick=()=>{ const o=E.overlays.find(x=>x.id===selOv); if (!o) return; const el=o.src, iw=el&&(el.naturalWidth||el.videoWidth), ih=el&&(el.naturalHeight||el.videoHeight); let w=100; if (iw&&ih&&fullW&&fullH){ const ar=iw/ih, vr=fullW/fullH; w=ar<vr?Math.ceil(100*vr/ar):100; } o.w=w; o.x=50; o.y=50; o.rot=0; changed(); renderPanel(); toast('Overlay přes celou obrazovku'); }; }
   bindTexts();
   $('ovImg').onclick=()=>$('ovIn').click();
   $('ovWigAll').onchange=e=>{ E.overlays.forEach(o=>{ if (!o.full) o.wiggle=e.target.checked; }); changed(); renderPanel(); };
@@ -1598,7 +1599,7 @@ document.addEventListener('pointerdown',wakeOverlays,{passive:true,capture:true}
 $('ovIn').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const id='a'+Date.now(); const el=await loadAsset(id,f); addOverlay({asset:id,src:el}); };
 function addOverlay(o){
   const t=PV.currentTime, el=o.src, vd=el&&el.tagName==='VIDEO'&&isFinite(el.duration)&&el.duration>0.1?el.duration/(o.speed||1):0;   // video overlay = celá jeho délka (i když je delší než hlavní video)
-  const ov={id:Date.now()%1e9, s:t, e:vd?t+vd:Math.min(PV.duration,t+2), x:50, y:35, w:o.emoji?22:40, rot:0, anim:'pop', wiggle:false, above:false, ...o};
+  const ov={id:Date.now()%1e9, s:t, e:vd?t+vd:Math.min(PV.duration,t+2), x:50, y:50, w:o.emoji?22:100, rot:0, anim:'none',   /* nový overlay: přes celou šířku (9:16 = celá obrazovka), bez animace */ wiggle:false, above:false, ...o};
   E.overlays.push(ov); selOv=ov.id; changed(); renderPanel(); toast('Overlay přidaný – posuň ho prstem');
 }
 function drawOvSel(){
