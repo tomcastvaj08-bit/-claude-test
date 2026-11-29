@@ -54,7 +54,7 @@ async function openFrameSource(file, dispW, dispH) {
   });
   dec.configure(config);
   const feed = () => {
-    while (si < samples.length && dec.decodeQueueSize < 8 && queue.length < 10) {
+    while (si < samples.length && dec.decodeQueueSize < 6 && queue.length < 6) {   // málo snímků naráz – iPhone má u 4K HEVC malou zásobu snímků, jinak dekodér snímky zahazuje
       const s = samples[si++];
       dec.decode(new EncodedVideoChunk({ type: s.is_sync ? 'key' : 'delta', timestamp: Math.round(s.cts / s.timescale * 1e6), duration: Math.round(s.duration / s.timescale * 1e6), data: s.data }));
       s.data = null;
