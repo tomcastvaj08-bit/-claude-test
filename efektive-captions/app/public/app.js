@@ -210,8 +210,9 @@ function loadVideo(file){
     vid.preload='auto'; vid.src=videoURL; vid.muted=E.flags.mute; vid.load();
   });
 }
-const FPS_MSG=f=>`Video má jen ${f.toFixed(1)} snímků za sekundu, proto bude sekané. Bohužel je to exportem z CapCutu v kombinaci s iPhonem (CapCut ukládá video s proměnným počtem snímků a iPhone ho při výběru převede a snímky zahodí) – není to chyba naší aplikace. Pokud můžeš, uprav a vyexportuj video ideálně v aplikaci Edits. Jinak v CapCutu exportuj 1080p s pevnými 30 nebo 60 fps, případně ve výběru z Fotek klepni na „Možnosti“ → „Aktuální“.`;
-function showFpsWarn(f){ const m=FPS_MSG(f); const t=$('toast'); if (t){ t.textContent=m; t.classList.add('on'); clearTimeout(window._fpsT); window._fpsT=setTimeout(()=>t.classList.remove('on'),16000); } else alert(m); }
+const FPS_MSG=f=>`Video má jen ${f.toFixed(1)} snímků za sekundu, proto bude sekané. Bohužel je to exportem z CapCutu v kombinaci s iPhonem – není to chyba naší aplikace. CapCut uloží video s proměnným počtem snímků, když v něm spojíš klipy s různou snímkovou frekvencí (třeba AI video 24 fps a záběry z telefonu 60 fps), a iPhone takové video při výběru převede a půlku snímků zahodí. Pokud můžeš, uprav a vyexportuj video ideálně v aplikaci Edits. V CapCutu pomůže dát při exportu snímkovou frekvenci 30, případně ve výběru z Fotek klepnout na „Možnosti“ → „Aktuální“.`;
+function showFpsWarn(f){ let b=$('fpsWarn'); if (!b){ b=document.createElement('div'); b.id='fpsWarn'; b.className='fpswarn'; document.body.appendChild(b); }
+  b.innerHTML=`<button class="fpsx" aria-label="Zavřít">✕</button><div>${esc(FPS_MSG(f))}</div>`; b.classList.add('on'); b.querySelector('.fpsx').onclick=()=>b.classList.remove('on'); clearTimeout(window._fpsT); window._fpsT=setTimeout(()=>b.classList.remove('on'),20000); }
 // rozlišení náhledu podle skutečné velikosti na displeji (i Retina / velký náhled) → ostré titulky; max 1920 a ne víc než video
 function sizeCanvas(){
   if (!fullW||!fullH) return;
