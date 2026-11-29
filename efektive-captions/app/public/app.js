@@ -2872,9 +2872,9 @@ async function runExport(){
         if (!vr.ok && !exCancel.v){ console.warn('Kontrola exportu:',vr.issues);
           // 2. pokus: bezpečné nastavení kódování (30 fps, původní zvuk), pořád rychlé čtení snímků
           onP(0,'Video mělo chybu ('+vr.issues.join(', ')+') – exportuji znovu bezpečnějším způsobem…');
-          let r2=await EXP.exportVideo({...o, safe:true, fps:Math.min(o.fps,30), videoFps:0}), vr2=await EXP.verify(r2.blob, {...ck, dur:r2.dur});
+          let r2=await EXP.exportVideo({...o, safe:true, videoFps:0}), vr2=await EXP.verify(r2.blob, {...ck, dur:r2.dur});
           // 3. pokus: snímky přetáčením (pomalé, ale nejspolehlivější)
-          if (!vr2.ok && !exCancel.v){ onP(0,'Pořád chyba ('+vr2.issues.join(', ')+') – poslední pokus, pomalejší a nejspolehlivější…'); r2=await EXP.exportVideo({...o, safe:true, seek:true, fps:Math.min(o.fps,30), videoFps:0}); vr2=await EXP.verify(r2.blob, {...ck, dur:r2.dur}); }
+          if (!vr2.ok && !exCancel.v){ onP(0,'Pořád chyba ('+vr2.issues.join(', ')+') – poslední pokus, pomalejší a nejspolehlivější…'); r2=await EXP.exportVideo({...o, safe:true, seek:true, videoFps:0}); vr2=await EXP.verify(r2.blob, {...ck, dur:r2.dur}); }
           res=r2; if (!vr2.ok) res.audioNote=(res.audioNote?res.audioNote+'; ':'')+'kontrola videa: '+vr2.issues.join(', ');
           else res.audioNote=(res.audioNote?res.audioNote+'; ':'')+'první pokus měl chybu ('+vr.issues.join(', ')+'), video je vyexportované znovu (30 fps)'; }
       }

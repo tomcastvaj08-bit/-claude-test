@@ -45,21 +45,22 @@ async function openFrameSource(file, dispW, dispH) {
   if (!samples.length) { console.warn('openFrameSource: žádné vzorky'); return null; }
   const first = Math.min(...samples.map(s => s.cts / s.timescale)) * 1e6;
 
+  let cur = null;
   const queue = []; let err = null, wake = null, si = 0, flushed = false, flushDone = false;
   const dec = new VideoDecoder({
-    output: f => { queue.push(f); if (wake) { wake(); wake = null; } },
+    // snímky řadit podle času zobrazení – Safari je u videí s B-snímky (CapCut, iPhone) někdy vydává v pořadí dekódování → bez řazení by video skákalo / zasekávalo
+    output: f => { if (cur && f.timestamp <= cur.timestamp) { f.close(); return; } let i = queue.length; while (i > 0 && queue[i - 1].timestamp > f.timestamp) i--; queue.splice(i, 0, f); if (wake) { wake(); wake = null; } },
     error: e => { err = e; if (wake) { wake(); wake = null; } },
   });
   dec.configure(config);
   const feed = () => {
-    while (si < samples.length && dec.decodeQueueSize < 6 && queue.length < 4) {
+    while (si < samples.length && dec.decodeQueueSize < 8 && queue.length < 10) {
       const s = samples[si++];
       dec.decode(new EncodedVideoChunk({ type: s.is_sync ? 'key' : 'delta', timestamp: Math.round(s.cts / s.timescale * 1e6), duration: Math.round(s.duration / s.timescale * 1e6), data: s.data }));
       s.data = null;
     }
     if (si >= samples.length && !flushed) { flushed = true; dec.flush().then(() => { flushDone = true; if (wake) { wake(); wake = null; } }, e => { err = e; }); }
   };
-  let cur = null;
   // časy všech snímků (s, od začátku videa) – pro sledování objektu snímek po snímku
   const times = samples.map(x => x.cts / x.timescale - first / 1e6).sort((a, b) => a - b);
   return {
@@ -70,7 +71,7 @@ async function openFrameSource(file, dispW, dispH) {
       for (;;) {
         if (err) throw err;
         while (queue.length && queue[0].timestamp <= us) { if (cur) cur.close(); cur = queue.shift(); }
-        if (queue.length || flushDone) return cur || queue[0] || null;
+        if ((queue.length && (queue.length >= 3 || si >= samples.length)) || flushDone) return cur || queue[0] || null;   // pár snímků dopředu = jistota, že žádný dřívější (B-snímek) ještě nepřijde
         feed();
         if (!queue.length && !flushDone) await new Promise(r => { wake = r; setTimeout(r, 200); });
       }
@@ -183,4 +184,12 @@ global.audioOnlyM4A = audioOnlyM4A;
 global.aacLcConfig = aacLcConfig;
 global.rawAudioTrack = rawAudioTrack;
 global.decodeVideoAudio = decodeVideoAudio;
+// snímková frekvence videa (z MP4/MOV hlavičky) – export podle ní čte snímky (60fps video z CapCutu nesmí spadnout na 30)
+async function probeFps(file) {
+  try { if (!global.MP4Box) return 0; const buf = await file.arrayBuffer(); buf.fileStart = 0; const mp4 = MP4Box.createFile();
+    const info = await new Promise(res => { let d = false; const fin = v => { if (!d) { d = true; res(v); } }; mp4.onReady = fin; mp4.onError = () => fin(null); try { mp4.appendBuffer(buf); mp4.flush(); } catch (e) { fin(null); } setTimeout(() => fin(null), 50); });
+    const tr = info && info.videoTracks && info.videoTracks[0]; if (!tr || !tr.nb_samples) return 0;
+    const dur = (tr.movie_duration && info.timescale ? tr.movie_duration / info.timescale : 0) || (tr.duration && tr.timescale ? tr.duration / tr.timescale : 0);
+    return dur > 0 ? tr.nb_samples / dur : 0; } catch (e) { return 0; } }
+global.probeFps = probeFps;
 })(window);

@@ -300,6 +300,8 @@ X.exportVideo = async (opts) => {
       if (!enc) throw Object.assign(new Error('Zvuk se nepodařilo zakódovat'),{audioRetry:true});
       enc.chunks.forEach((c,k)=>muxer.addAudioChunkRaw(c.data,'key',c.ts,c.dur,k===0?enc.meta:undefined));
     }
+    // „plynulé titulky, video 30“ jen u videa, které 30 fps opravdu má – 60fps video (CapCut, iPhone 60) se čte celé, jinak by se zasekávalo
+    if (opts.videoFps && window.probeFps){ try{ const sf=await probeFps(opts.file); if (sf>opts.videoFps*1.15){ console.log('Zdroj má',sf.toFixed(1),'fps → video se čte v plné frekvenci'); opts.videoFps=0; } }catch(e){} }
     const ctxBehind = opts.behind && window.AI && !(window.PERSON && PERSON.data);   // nová maska postavy je předpočítaná → rychlá cesta
     // rychlá cesta: snímky se dekódují postupně (MP4/MOV), bez přetáčení; text za postavou potřebuje <video> → přetáčení
     let src=null;
