@@ -2882,7 +2882,7 @@ async function runExport(){
     // jaký zvuk ve videu je (aby bylo hned jasné, když chybí)
     if (mode!=='captions'){ const am=res.audioMode; res.audioInfo = am==='mix'||am==='mixrec'?'zvuk: video + přidaný zvuk a efekty':am==='raw'?'zvuk: původní zvuk videa':(o.mute?'zvuk: žádný – zvuk videa máš vypnutý (tlačítko „Zvuk videa“ pod timeline)':'zvuk: žádný'); }
     const url=URL.createObjectURL(res.blob); const a=$('exDl'); a.href=url; a.download=(project?project.name:'video')+'-'+res.name;
-    a.classList.remove('hidden'); onP(1,`Hotovo za ${Math.round((performance.now()-t0)/1000)} s · ${(res.blob.size/1048576).toFixed(1)} MB`+(res.method==='seek'?' · pomalá cesta (přetáčení)':'')+(res.audioInfo?` · ${res.audioInfo}`:'')+(res.audioNote?` · pozor: ${res.audioNote}`:''));
+    a.classList.remove('hidden'); onP(1,`Hotovo za ${Math.round((performance.now()-t0)/1000)} s · ${(res.blob.size/1048576).toFixed(1)} MB`+(res.method==='seek'?` · pomalá cesta (přetáčení: ${res.why||'?'})`:'')+` · zdroj ${res.srcFps?res.srcFps.toFixed(1):'?'} fps, čteno ${res.vfps} fps`+(res.audioInfo?` · ${res.audioInfo}`:'')+(res.audioNote?` · pozor: ${res.audioNote}`:''));
     // rozpis času (pro ladění rychlosti): čtení videa / overlaye / vykreslení / ukládání / příprava (zvuk…)
     if (res.prof){ const P=res.prof, tot=(performance.now()-t0)/1000, s=v=>(v/1000).toFixed(0)+' s', rest=Math.max(0,tot-(P.ov+P.dec+P.ren+P.enc)/1000);
       $('exStatus').textContent+=` · rozpis: video ${s(P.dec)} (${res.codecIn}), overlay ${s(P.ov)}, titulky+efekty ${s(P.ren)}, ukládání ${s(P.enc)}, zvuk a příprava ${rest.toFixed(0)} s`; }

@@ -301,11 +301,13 @@ X.exportVideo = async (opts) => {
       enc.chunks.forEach((c,k)=>muxer.addAudioChunkRaw(c.data,'key',c.ts,c.dur,k===0?enc.meta:undefined));
     }
     // „plynulé titulky, video 30“ jen u videa, které 30 fps opravdu má – 60fps video (CapCut, iPhone 60) se čte celé, jinak by se zasekávalo
-    if (opts.videoFps && window.probeFps){ try{ const sf=await probeFps(opts.file); if (sf>opts.videoFps*1.15){ console.log('Zdroj má',sf.toFixed(1),'fps → video se čte v plné frekvenci'); opts.videoFps=0; } }catch(e){} }
+    let srcFps=0; if (window.probeFps){ try{ srcFps=await probeFps(opts.file); }catch(e){} }
+    if (opts.videoFps && window.probeFps){ try{ const sf=srcFps; if (sf>opts.videoFps*1.15){ console.log('Zdroj má',sf.toFixed(1),'fps → video se čte v plné frekvenci'); opts.videoFps=0; } }catch(e){} }
     const ctxBehind = opts.behind && window.AI && !(window.PERSON && PERSON.data);   // nová maska postavy je předpočítaná → rychlá cesta
     // rychlá cesta: snímky se dekódují postupně (MP4/MOV), bez přetáčení; text za postavou potřebuje <video> → přetáčení
     let src=null;
-    if (!ctxBehind && !opts.seek && window.openFrameSource){ try{ src=await openFrameSource(opts.file, v.videoWidth, v.videoHeight); }catch(e){ console.warn('Rychlé čtení snímků nejde, použiji přetáčení',e); } }
+    let why=opts.seek?'bezpečný pokus':'';
+    if (!opts.seek && window.openFrameSource){   /* i text za postavou jede přes dekodér (maska se počítá z dekódovaného snímku) */ try{ src=await openFrameSource(opts.file, v.videoWidth, v.videoHeight); if (!src) why=openFrameSource.why||'?'; }catch(e){ why='chyba dekodéru'; console.warn('Rychlé čtení snímků nejde, použiji přetáčení',e); } }
     // VIDEO OVERLAYE: snímky se čtou postupně (WebCodecs) jako u hlavního videa – přetáčení <video> na každý snímek je na iPhonu velmi pomalé
     const OVS=[];
     if (window.openFrameSource) for (const o of E.overlays){
@@ -383,7 +385,8 @@ X.exportVideo = async (opts) => {
         // u videa z iPhonu (proměnná snímková frekvence, 29,97 / 24 fps) se tak žádný snímek nepřeskočí ani nezdvojí navíc → plynulé
         const sp0=ck?E.clipSp(ck):1, fr=await srcAt(o2s(t)+0.5/fps*sp0); const a=performance.now(); PF.dec+=a-pf1;
         if (!src){ await seek(v,o2s(tv)+0.5/(opts.videoFps||fps)*(ck?E.clipSp(ck):1)); await frameReady(v); E.render(t); }   // dekodér selhal → přetáčení
-        else E.render(t, fr ? {frameDraw:(c,W,H)=>src.draw(c,fr,W,H), frameT:fr.timestamp/1e6-(src.first||0)} : {});   // frameT = přesný čas snímku (stabilizace)
+        if (src && fr && ctxBehind){ try{ const sc=document.createElement('canvas'); sc.width=Math.round(w/2); sc.height=Math.round(h/2); src.draw(sc.getContext('2d'),fr,sc.width,sc.height); const m=await AI.segment(sc,Math.round(w/3),Math.round(h/3)); E.personMask=()=>m; }catch(e){} }
+        if (src) E.render(t, fr ? {frameDraw:(c,W,H)=>src.draw(c,fr,W,H), frameT:fr.timestamp/1e6-(src.first||0)} : {});   // frameT = přesný čas snímku (stabilizace)
         PF.ren+=performance.now()-a;
       } else {
         await seek(v,o2s(tv)+0.5/(opts.videoFps||fps)*(ck?E.clipSp(ck):1)); await frameReady(v);
@@ -412,7 +415,7 @@ X.exportVideo = async (opts) => {
     }
     await venc.flush(); venc.close();
     muxer.finalize();
-    return {blob:new Blob([target.buffer],{type:'video/mp4'}), name:'efektive-titulky.mp4', codec:vc.mux+(raw?'+aac':ac?'+'+ac.mux:''), audioNote, method:src?'decode':'seek', prof:PF, codecIn:src?src.codec:'—', stalls, hasAudio:!!(raw||ac), audioMode:raw&&raw.mixed?'mixrec':raw?'raw':ac?'mix':'none', dur};
+    return {blob:new Blob([target.buffer],{type:'video/mp4'}), name:'efektive-titulky.mp4', codec:vc.mux+(raw?'+aac':ac?'+'+ac.mux:''), audioNote, method:src?'decode':'seek', why, srcFps, vfps:opts.videoFps||fps, prof:PF, codecIn:src?src.codec:'—', stalls, hasAudio:!!(raw||ac), audioMode:raw&&raw.mixed?'mixrec':raw?'raw':ac?'mix':'none', dur};
   } finally {
     E.flags.transparent=false; E.flags.exporting=false; E.personMask=prevMask;
     if (prev) E.attach(prev[0],prev[1]);
