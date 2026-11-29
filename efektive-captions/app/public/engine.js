@@ -1580,7 +1580,7 @@ E.sfxEvents = () => {
   const ev=[], G=E.G;
   if (G.sfxAll===false) return ev;   // hlavní vypínač všech zvukových efektů
   // SHINE: zvuk ve chvíli, kdy lesk přejede (běžné titulky, 3D mix, zvýrazněné objekty)
-  const sh=G.shineSnd?E.bank['lib:'+G.shineSnd]:null,   // shine bez zvuku, dokud si ho uživatel nevybere
+  const sh=null,   // shine a 3D mix jsou vždy bez zvuku (zvuky se dávají jen jako viditelné stopy na timeline)
    sv=(G.shineSfxVol??8)/100;   // zvuk shine z knihovny (vybírá se v SFX)
   if (sh && G.sfxShineOn!==false && sv>0){
     const at=t=>ev.push({t:t-sh.peak, type:'custom', buf:sh.buf, vol:sv, kind:'shine'});
@@ -1592,11 +1592,11 @@ E.sfxEvents = () => {
     for (const o of E.objs||[]){ if (!o.shine || o.shSfx===false) continue; if (window.OBJ && OBJ.shineWin) OBJ.shineWin(o); if (o.shS!=null) at(o.shS+0.05); }
   }
   // 3D mix: jemný mini swoosh při každém slově (slovo se objeví 0,08 s před svým časem – i posuny)
-  const sw=G.moveSnd?E.bank['lib:'+G.moveSnd]:null, mv=(G.moveSfxVol??30)/100;   // 3D swooshe bez zvuku, dokud si ho uživatel nevybere
+  const sw=null, mv=(G.moveSfxVol??30)/100;   // 3D swooshe bez zvuku, dokud si ho uživatel nevybere
   if (sw && G.mix3d && E.mixPlan && G.sfxMoveOn!==false && mv>0){ let plan=null; try{ plan=E.mixPlan(); }catch(e){}
     if (plan) for (const L of plan.lines) for (const i of L.ids){ const w=E.words[i]; if (w) ev.push({t:w.s-0.08-sw.peak, type:'custom', buf:sw.buf, vol:mv, kind:'move'}); } }
   if (G.sfxTrOn!==false) for (const m of E.fxMarks||[]){ if (m.sfx!==true) continue; const b=E.bank[m.snd||'lib:whoosh']; if (b) ev.push({t:m.t+0.02-b.peak, type:'custom', buf:b.buf, vol:(G.trSfxVol??30)/100*((m.vol??100)/100), kind:'fxmark'}); }
-  if (G.sfxTrOn!==false && E.clips && E.clips.length>1){ const L=E.clipList(), st=E.clipStarts(), tv=(E.G.trSfxVol??80)/100;
+  if (false){ const L=E.clipList(), st=E.clipStarts(), tv=(E.G.trSfxVol??80)/100;   // schované zvuky přechodů zrušené – zvuk přechodu je normální stopa na timeline
     if (tv>0) for (let k=1;k<L.length;k++){ const c=L[k], tr=c.tr||'none'; if (tr==='none' || c.trSfx===false) continue;
       const pick=c.trSnd&&c.trSnd!=='auto'?c.trSnd:null; if (pick==='none') continue;
       const cu=(pick?E.bank[pick]:null) || E.trCustom[tr];   // jen vybraný zvuk nebo vlastní nahraný – ve výchozím stavu přechod bez zvuku

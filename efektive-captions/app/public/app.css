@@ -707,3 +707,8 @@ body.tlmax #editor .tl{width:100%}
 
 /* lišta pod videem: menší tlačítka, ať se vejde i lupa */
 .ctrl{gap:2px;padding:4px 4px}.ctrl-c{gap:4px}.ctrl .ico{width:36px;height:38px}.ctrl .ico.play{width:42px;height:42px}.ctrl-r{gap:0!important}
+.vb .vwave{position:absolute;left:0;right:0;bottom:0;height:40%;background-size:100% 100%;background-repeat:no-repeat;background-color:rgba(10,20,40,.55);pointer-events:none;z-index:1}
+.vb .vwave.off{opacity:.35}
+body.tlmax .vb .vwave{height:34%}
+.tr-o .ob img{position:absolute;top:0;height:100%;object-fit:cover;opacity:.85;pointer-events:none}
+.tr-o .ob{isolation:isolate}.tr-o .ob .ic,.tr-o .ob{text-shadow:0 1px 2px #000}
