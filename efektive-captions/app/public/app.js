@@ -423,10 +423,15 @@ function setFs(on){ $('stage').classList.toggle('fs',on); requestAnimationFrame(
 $('fsBtn').onclick=()=>setFs(!$('stage').classList.contains('fs'));
 // LUPA: velká timeline přes celou obrazovku (malý náhled vpravo nahoře); znovu klepnout = zpět
 let tlMaxPps=null;
+// náhled v lupě: přesně ve tvaru videa (bez černých okrajů); na výšku i na šířku se rozložení přizpůsobí
+function tlMaxSize(){ if (!document.body.classList.contains('tlmax')) return; const vw=innerWidth, vh=innerHeight, land=vw>vh, a=(fullW&&fullH)?fullW/fullH:9/16;
+  let h=land?vh*0.42:vh*0.30, w=h*a; const maxW=land?vw*0.34:vw*0.5; if (w>maxW){ w=maxW; h=w/a; }
+  const bs=document.body.style; bs.setProperty('--pw',Math.round(w)+'px'); bs.setProperty('--ph',Math.round(h)+'px'); document.body.classList.toggle('tlland',land); sizeCanvas(); }
+addEventListener('resize',()=>{ if (document.body.classList.contains('tlmax')) requestAnimationFrame(()=>{ tlMaxSize(); renderTimeline(); }); });
 function setTlMax(on){ document.body.classList.toggle('tlmax',on); $('tlMaxBtn').innerHTML=I(on?'x':'search'); $('tlMaxBtn').title=on?'Zavřít velkou timeline':'Velká timeline (lupa)';
   if (on){ tlMaxPps=pps; if (typeof setZoom==='function') setZoom(Math.min(400,pps*1.8)); else { pps=Math.min(400,pps*1.8); } }
   else if (tlMaxPps!=null){ if (typeof setZoom==='function') setZoom(tlMaxPps); else pps=tlMaxPps; tlMaxPps=null; }
-  requestAnimationFrame(()=>{ sizeCanvas(); renderTimeline(); followTimeline(PV.currentTime,true); }); }
+  requestAnimationFrame(()=>{ tlMaxSize(); sizeCanvas(); renderTimeline(); followTimeline(PV.currentTime,true); }); }
 $('tlMaxBtn').onclick=()=>setTlMax(!document.body.classList.contains('tlmax'));
 $('fsExit').onclick=e=>{ e.stopPropagation(); setFs(false); };
 $('fsPlay').onclick=e=>{ e.stopPropagation(); togglePlay(); };

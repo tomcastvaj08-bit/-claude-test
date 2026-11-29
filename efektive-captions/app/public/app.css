@@ -188,7 +188,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:26px}
 .note{font-size:12px;color:var(--muted);margin:4px 0 8px;line-height:1.4}
 .sugg{display:flex;gap:8px;flex-wrap:wrap}
 .sugg div{flex:1 1 40%;border-radius:12px;padding:10px;font-weight:900;font-size:16px;text-align:center;cursor:pointer;background:#000;border:1px solid var(--line)}
-@media (min-width:900px){ #editor.on{max-width:none;display:grid;grid-template-columns:1fr 420px;grid-template-rows:auto 1fr auto auto;height:100vh}
+@media (min-width:900px){ #editor.on{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto 1fr auto auto;height:100vh}
   .etop{grid-column:1/3}.stage{grid-column:1;grid-row:2}.ctrl{grid-column:1;grid-row:3}.tl{grid-column:1;grid-row:4}
   .panel{grid-column:2;grid-row:2/4;max-height:none;border-left:1px solid var(--line)}.bnav{grid-column:2;grid-row:4} }
 
@@ -683,10 +683,10 @@ body.ph-camon{overflow:hidden}
 .sepline{height:1px;background:rgba(127,127,127,.25);margin:12px 0}
 
 /* LUPA: velká timeline přes celou obrazovku, malý náhled videa vpravo nahoře */
-body.tlmax #editor.on{max-width:none;padding-top:calc(min(30vh,52vw) + env(safe-area-inset-top) + 14px)}
+body.tlmax #editor.on{max-width:none;padding-top:calc(max(var(--ph,30vh),132px) + env(safe-area-inset-top) + 14px)}
 body.tlmax #editor .etop,body.tlmax #editor .panel,body.tlmax #editor .bnav,body.tlmax #editor .grab,body.tlmax #editor .tl-tools,body.tlmax #layersBtn,body.tlmax #kfTop,body.tlmax #fsBtn{display:none!important}
-body.tlmax #editor .stage{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:6px;width:min(34vw,300px);height:min(30vh,52vw);flex:none;z-index:40;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-body.tlmax #editor .ctrl{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:6px;right:calc(min(34vw,300px) + 14px);flex-wrap:wrap;gap:6px;z-index:41;border:1px solid var(--line);border-radius:10px;padding:8px}
+body.tlmax #editor .stage{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 6px);width:var(--pw,34vw);height:var(--ph,30vh);flex:none;z-index:40;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.5);background:transparent}
+body.tlmax #editor .ctrl{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:calc(env(safe-area-inset-left) + 6px);right:calc(var(--pw,34vw) + env(safe-area-inset-right) + 14px);flex-wrap:wrap;gap:6px;z-index:41;border:1px solid var(--line);border-radius:10px;padding:8px}
 body.tlmax #editor .ctrl .tm{width:100%;font-size:15px;font-weight:700;color:var(--text)}
 body.tlmax #editor .ctrl-c,body.tlmax #editor .ctrl-r{flex:0 0 auto;gap:4px}
 body.tlmax #tlMaxBtn{background:var(--acc);color:#fff;border-radius:50%}
@@ -701,3 +701,6 @@ body.tlmax .vtr{transform:scale(1.4)}
 body.tlmax .tl-head{height:100%;z-index:5}
 body.tlmax .tr-a{height:64px}
 .tl-head{height:calc(100% - 4px)}
+
+body.tlmax #editor.on{display:flex!important;flex-direction:column;height:100vh;height:100dvh}
+body.tlmax #editor .tl{width:100%}
