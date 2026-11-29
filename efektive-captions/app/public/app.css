@@ -99,7 +99,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .inline-edit{position:absolute;left:8%;right:8%;top:38%;background:rgba(0,0,0,.75);border:2px solid #fff;border-radius:12px;color:#fff;font-size:20px;font-weight:800;text-align:center;padding:10px;outline:none;resize:none}
 .inline-bar{position:absolute;left:8%;right:8%;top:calc(38% + 110px);display:flex;justify-content:space-between}
 .ctrl{display:flex;align-items:center;padding:4px 8px;flex:none}
-.ctrl .tm{width:84px;white-space:nowrap;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ctrl .tm{width:34px;flex:none;white-space:pre;font-size:9.5px;line-height:1.25;color:var(--muted);font-variant-numeric:tabular-nums}
 .ctrl-c{flex:1;display:flex;justify-content:center;gap:8px}
 .ctrl-r{width:96px;display:flex;justify-content:flex-end}
 .ico.play{background:#fff;color:#000;border-radius:50%;font-size:16px}
@@ -704,3 +704,6 @@ body.tlmax .tr-a{height:64px}
 
 body.tlmax #editor.on{display:flex!important;flex-direction:column;height:100vh;height:100dvh}
 body.tlmax #editor .tl{width:100%}
+
+/* lišta pod videem: menší tlačítka, ať se vejde i lupa */
+.ctrl{gap:2px;padding:4px 4px}.ctrl-c{gap:4px}.ctrl .ico{width:36px;height:38px}.ctrl .ico.play{width:42px;height:42px}.ctrl-r{gap:0!important}

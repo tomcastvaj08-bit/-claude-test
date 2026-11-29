@@ -720,7 +720,7 @@ function loop(now){
     if (selOv && vid.paused) drawOvSel();
     drawVGuide();
     if (!trkPick && vid.paused) drawTrkMark(t);
-    $('tm').textContent=fmt(t)+' / '+fmt(PV.duration);
+    $('tm').textContent=fmt(t)+'\n'+fmt(PV.duration);
     { const mk=(E.clips&&E.clips.length?muteClipK():-1)+'|'+selClip; if (mk!==lastMuteK){ lastMuteK=mk; updateMute(); } }
   }
   requestAnimationFrame(loop);
