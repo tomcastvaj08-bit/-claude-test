@@ -198,6 +198,9 @@ async function openProject(id){
 function loadVideo(file){
   return new Promise((res,rej)=>{
     videoFile=file; if (videoURL) URL.revokeObjectURL(videoURL); videoURL=URL.createObjectURL(file);
+    // iPhone při výběru z Fotek video někdy „zkompatibilní“ (převede a zahodí snímky) → upozornit, ať ho vybere v původní podobě
+    setTimeout(async()=>{ try{ if (!window.probeFps || videoFile!==file) return; const f=await probeFps(file); file._fps=f;
+      if (f>0 && f<20) showFpsWarn(f); }catch(e){} },1500);
     let done=false; const ok=()=>{ if(done) return; done=true; clearTimeout(to); res(); }, bad=m=>{ if(done) return; done=true; clearTimeout(to); rej(new Error(m)); };
     // iPhone video nenačte, dokud se nespustí → stačí znát rozměry (loadedmetadata), obraz se dočte potom
     vid.onloadedmetadata=()=>{ fullW=vid.videoWidth; fullH=vid.videoHeight; E.srcDur=vid.duration||0; sizeCanvas(); if (fullW&&fullH){ try{ vid.currentTime=0.01; }catch(e){} ok(); } };
@@ -207,6 +210,7 @@ function loadVideo(file){
     vid.preload='auto'; vid.src=videoURL; vid.muted=E.flags.mute; vid.load();
   });
 }
+function showFpsWarn(f){ const m=`Pozor: video, které do appky přišlo, má jen ${f.toFixed(1)} snímků za sekundu – bude v něm vidět sekání (i po exportu). iPhone ho nejspíš při výběru převedl. Vyber ho znovu: ve výběru z Fotek klepni nahoře na „Možnosti“ a zvol „Aktuální“, nebo ho vyber přes „Vybrat soubor“ (Soubory).`; const t=$('toast'); if (t){ t.textContent=m; t.classList.add('on'); clearTimeout(window._fpsT); window._fpsT=setTimeout(()=>t.classList.remove('on'),12000); } else alert(m); }
 // rozlišení náhledu podle skutečné velikosti na displeji (i Retina / velký náhled) → ostré titulky; max 1920 a ne víc než video
 function sizeCanvas(){
   if (!fullW||!fullH) return;
