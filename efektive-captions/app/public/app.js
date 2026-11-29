@@ -210,7 +210,8 @@ function loadVideo(file){
     vid.preload='auto'; vid.src=videoURL; vid.muted=E.flags.mute; vid.load();
   });
 }
-function showFpsWarn(f){ const m=`Pozor: video, které do appky přišlo, má jen ${f.toFixed(1)} snímků za sekundu – bude v něm vidět sekání (i po exportu). iPhone ho nejspíš při výběru převedl. Vyber ho znovu: ve výběru z Fotek klepni nahoře na „Možnosti“ a zvol „Aktuální“, nebo ho vyber přes „Vybrat soubor“ (Soubory).`; const t=$('toast'); if (t){ t.textContent=m; t.classList.add('on'); clearTimeout(window._fpsT); window._fpsT=setTimeout(()=>t.classList.remove('on'),12000); } else alert(m); }
+const FPS_MSG=f=>`Video má jen ${f.toFixed(1)} snímků za sekundu, proto bude sekané. Bohužel je to exportem z CapCutu v kombinaci s iPhonem (CapCut ukládá video s proměnným počtem snímků a iPhone ho při výběru převede a snímky zahodí) – není to chyba naší aplikace. Pokud můžeš, uprav a vyexportuj video ideálně v aplikaci Edits. Jinak v CapCutu exportuj 1080p s pevnými 30 nebo 60 fps, případně ve výběru z Fotek klepni na „Možnosti“ → „Aktuální“.`;
+function showFpsWarn(f){ const m=FPS_MSG(f); const t=$('toast'); if (t){ t.textContent=m; t.classList.add('on'); clearTimeout(window._fpsT); window._fpsT=setTimeout(()=>t.classList.remove('on'),16000); } else alert(m); }
 // rozlišení náhledu podle skutečné velikosti na displeji (i Retina / velký náhled) → ostré titulky; max 1920 a ne víc než video
 function sizeCanvas(){
   if (!fullW||!fullH) return;
@@ -2892,7 +2893,7 @@ async function runExport(){
     // jaký zvuk ve videu je (aby bylo hned jasné, když chybí)
     if (mode!=='captions'){ const am=res.audioMode; res.audioInfo = am==='mix'||am==='mixrec'?'zvuk: video + přidaný zvuk a efekty':am==='raw'?'zvuk: původní zvuk videa':(o.mute?'zvuk: žádný – zvuk videa máš vypnutý (tlačítko „Zvuk videa“ pod timeline)':'zvuk: žádný'); }
     const url=URL.createObjectURL(res.blob); const a=$('exDl'); a.href=url; a.download=(project?project.name:'video')+'-'+res.name;
-    a.classList.remove('hidden'); onP(1,`Hotovo za ${Math.round((performance.now()-t0)/1000)} s · ${(res.blob.size/1048576).toFixed(1)} MB`+(res.method==='seek'?` · pomalá cesta (přetáčení: ${res.why||'?'})`:'')+` · zdroj ${res.srcFps?res.srcFps.toFixed(1):'?'} fps, čteno ${res.vfps} fps`+(res.audioInfo?` · ${res.audioInfo}`:'')+(res.audioNote?` · pozor: ${res.audioNote}`:''));
+    a.classList.remove('hidden'); onP(1,`Hotovo za ${Math.round((performance.now()-t0)/1000)} s · ${(res.blob.size/1048576).toFixed(1)} MB`+(res.method==='seek'?` · pomalá cesta (přetáčení: ${res.why||'?'})`:'')+` · zdroj ${res.srcFps?res.srcFps.toFixed(1):'?'} fps, čteno ${res.vfps} fps`+(res.srcFps>0&&res.srcFps<20?` · ⚠ ${FPS_MSG(res.srcFps)}`:'')+(res.audioInfo?` · ${res.audioInfo}`:'')+(res.audioNote?` · pozor: ${res.audioNote}`:''));
     // rozpis času (pro ladění rychlosti): čtení videa / overlaye / vykreslení / ukládání / příprava (zvuk…)
     if (res.prof){ const P=res.prof, tot=(performance.now()-t0)/1000, s=v=>(v/1000).toFixed(0)+' s', rest=Math.max(0,tot-(P.ov+P.dec+P.ren+P.enc)/1000);
       $('exStatus').textContent+=` · rozpis: video ${s(P.dec)} (${res.codecIn}), overlay ${s(P.ov)}, titulky+efekty ${s(P.ren)}, ukládání ${s(P.enc)}, zvuk a příprava ${rest.toFixed(0)} s`; }
