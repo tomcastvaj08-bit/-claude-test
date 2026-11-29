@@ -720,3 +720,6 @@ body.tlmax .tr-va{top:72px;height:28px}
 body.tlmax .tr-c{top:104px}body.tlmax .tr-c2{top:150px}body.tlmax .tr-z{top:192px}body.tlmax .tr-o{top:224px}
 body.tlmax .tr-x{top:calc(224px + var(--ol)*var(--olh))}body.tlmax .tr-a{top:calc(258px + var(--ol)*var(--olh))}
 body.tlmax .tl-in{height:calc(330px + var(--ol)*var(--olh))}
+/* lupa: spojený zvuk videa = modrý, odpojený = zelený */
+.tr-va .ab.vlink{background-color:#1e3a8a;border-color:#60a5fa;color:#dbeafe}
+.tr-va .ab.vlink.off{opacity:.45}
