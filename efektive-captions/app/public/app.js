@@ -9,7 +9,28 @@ E.attach(cv,vid);
 // ================= POMOCNÉ =================
 // hláška na úvodní obrazovce (systémové okno alert() se uvnitř Claude neukáže)
 function homeMsg(m){ let el=document.getElementById('homeMsg'); if (!el){ el=document.createElement('div'); el.id='homeMsg'; el.className='homemsg'; const h=document.querySelector('#home .hero'); (h||document.getElementById('home')).appendChild(el); } el.textContent=m; el.hidden=!m; }
-function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2200); }
+// rádce „Pozor!“: hlava maskota, zdvižený prst a animovaný skicovaný vykřičník (stejný fixový styl jako maskot) – u každé hlášky
+let mzN=0;
+function mzHTML(){ const n=++mzN, f='mzr'+n, p='mzp'+n;
+  return `<svg class="mz" viewBox="0 0 122 150" aria-hidden="true"><defs>
+  <filter id="${f}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="2"><animate attributeName="seed" values="2;5;8" dur="0.42s" repeatCount="indefinite" calcMode="discrete"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+  <pattern id="${p}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><rect width="9" height="9" fill="#38b347"/><path d="M0 4.5h9M4.5 0v9" stroke="#17702b" stroke-width="2.2"/></pattern></defs>
+  <image href="maskot-head.png" x="-2" y="42" width="96" height="96"/>
+  <g class="mz-hand" filter="url(#${f})">
+    <path d="M83 152 L79 113 L105 109 L112 152 Z" fill="url(#${p})" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M79.5 113 C77 101 81 93 89 92 C96 91 103 93 105 100 L105 109 Z" fill="#e2659f" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M87.5 94 C86.5 81 86.5 71 88.5 64 C89.8 59.5 95.2 59.5 96.3 64 C97.6 71 97.4 83 97 93" fill="#e2659f" stroke="#111" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M91 100 c3 -1.2 6.5 -1.2 10 0 M90.5 105 c3.5 -1.2 7.5 -1.2 11 0" stroke="#111" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M90.3 66.5 c1.6 -2.2 3.9 -2.2 5 0" stroke="#111" stroke-width="1.3" fill="none"/>
+    <path d="M84 98 c-2 4 -2 8 0 11" stroke="#b8457c" stroke-width="2" fill="none" opacity=".7"/>
+  </g>
+  <g class="mz-ex" filter="url(#${f})">
+    <path d="M97.5 4 L115 6.5 L108.5 40 L101 40 Z" fill="#ffb21e" stroke="#111" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M101.5 10 l5.5 27 M106.5 8.5 l3.5 17 M99.5 7 l4 14" stroke="#e57f06" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="104.5" cy="50.5" rx="5.8" ry="5.2" fill="#ffb21e" stroke="#111" stroke-width="2.8"/>
+    <path d="M103 49 l3 3" stroke="#e57f06" stroke-width="1.6"/>
+  </g></svg>`; }
+function toast(m,ms){ const t=$('toast'); t.innerHTML=mzHTML()+`<span class="tmsg"></span>`; t.querySelector('.tmsg').textContent=m; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),ms||Math.min(9000,2600+String(m).length*45)); }
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id)); }
 function fmt(t){ t=Math.max(0,t||0); const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+String(s).padStart(2,'0'); }
 function busy(title,sub,p){ $('busyT').textContent=title; $('busyS').textContent=sub||''; $('busyBar').style.width=(p*100)+'%'; $('busyP').textContent=Math.round(p*100)+' %'; }
@@ -212,7 +233,7 @@ function loadVideo(file){
 }
 const FPS_MSG=f=>`Video má jen ${f.toFixed(1)} snímků za sekundu, proto bude sekané. Bohužel je to exportem z CapCutu v kombinaci s iPhonem – není to chyba naší aplikace. CapCut uloží video s proměnným počtem snímků, když v něm spojíš klipy s různou snímkovou frekvencí (třeba AI video 24 fps a záběry z telefonu 60 fps), a iPhone takové video při výběru převede a půlku snímků zahodí. Pokud můžeš, uprav a vyexportuj video ideálně v aplikaci Edits. V CapCutu pomůže dát při exportu snímkovou frekvenci 30, případně ve výběru z Fotek klepnout na „Možnosti“ → „Aktuální“.`;
 function showFpsWarn(f){ let b=$('fpsWarn'); if (!b){ b=document.createElement('div'); b.id='fpsWarn'; b.className='fpswarn'; document.body.appendChild(b); }
-  b.innerHTML=`<button class="fpsx" aria-label="Zavřít">✕</button><div>${esc(FPS_MSG(f))}</div>`; b.classList.add('on'); b.querySelector('.fpsx').onclick=()=>b.classList.remove('on'); clearTimeout(window._fpsT); window._fpsT=setTimeout(()=>b.classList.remove('on'),20000); }
+  b.innerHTML=`<button class="fpsx" aria-label="Zavřít">✕</button>${mzHTML()}<div>${esc(FPS_MSG(f))}</div>`; b.classList.add('on'); b.querySelector('.fpsx').onclick=()=>b.classList.remove('on'); clearTimeout(window._fpsT); window._fpsT=setTimeout(()=>b.classList.remove('on'),20000); }
 // rozlišení náhledu podle skutečné velikosti na displeji (i Retina / velký náhled) → ostré titulky; max 1920 a ne víc než video
 function sizeCanvas(){
   if (!fullW||!fullH) return;

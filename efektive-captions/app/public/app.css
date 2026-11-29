@@ -726,3 +726,19 @@ body.tlmax .tl-in{height:calc(330px + var(--ol)*var(--olh))}
 .fpswarn{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:95;background:#1b1f2a;color:#fff;border:1px solid #f59e0b;border-radius:12px;padding:12px 44px 12px 14px;font:600 13px/1.45 var(--ui);box-shadow:0 8px 24px rgba(0,0,0,.45);display:none}
 .fpswarn.on{display:block}
 .fpswarn .fpsx{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:16px;cursor:pointer}
+/* rádce „Pozor!“ u hlášek */
+.toast{display:flex;align-items:center;gap:8px;border-radius:16px;padding:6px 14px 6px 6px;text-align:left;max-width:min(92vw,460px);bottom:96px}
+.toast .tmsg{line-height:1.35}
+.mz{width:62px;height:76px;flex:none;overflow:visible;margin-top:-26px}
+.mz-hand{transform-origin:92px 140px;animation:mzlift .45s cubic-bezier(.2,1.4,.4,1) both,mzwag 1.1s ease-in-out .5s infinite}
+.mz-ex{transform-origin:106px 48px;animation:mzpop .5s cubic-bezier(.2,1.6,.4,1) .15s both,mzwob 1.3s ease-in-out .7s infinite}
+@keyframes mzlift{from{transform:translateY(26px) rotate(12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes mzwag{0%,100%{transform:rotate(0)}30%{transform:rotate(-7deg)}60%{transform:rotate(5deg)}}
+@keyframes mzpop{from{transform:scale(0) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes mzwob{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(5deg) translateY(-3px)}}
+.fpswarn{display:none;padding-left:84px}
+.fpswarn.on{display:block}
+.fpswarn .mz{position:absolute;left:10px;top:4px;width:66px;height:82px;margin:0}
+@media (prefers-reduced-motion:reduce){.mz-hand,.mz-ex{animation:none}}
+.toast{width:min(92vw,440px);padding:8px 16px 8px 8px;gap:10px}
+.toast .mz{width:86px;height:106px;margin-top:-38px}
