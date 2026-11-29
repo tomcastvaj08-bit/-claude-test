@@ -1691,7 +1691,10 @@ function renderTimeline(){
   // zvýrazněné objekty (tyrkysově) a jejich shine (zlatě) – oba jdou posunout a zkrátit / prodloužit
   $('trX').innerHTML=(E.objs||[]).map((o,i)=>{ if (window.OBJ) OBJ.shineWin(o);
     return `<div class="xb ${o.shine?'sh':''} ${o.id===selObj?'cur':''}" data-x="${o.id}" style="left:${X(o.s)}px;width:${Math.max(6,(o.e-o.s)*pps)}px"><span class="hl"></span>${I('target')} Maska ${i+1}${o.shine?' · shine':''}<span class="hr"></span></div>`; }).join('');
-  $('trA').innerHTML=(E.audios||[]).map(a=>`<div class="ab ${a.id===selAud?'cur':''}" data-au="${a.id}" style="left:${X(a.s)}px;width:${Math.max(6,(a.e-a.s)*pps)}px;${waveBg(a)}"><span class="hl"></span>${I('music')} ${esc(a.name||'Zvuk')} · ${a.vol??100} %<span class="hr"></span></div>`).join('');
+  const abHTML=a=>`<div class="ab ${a.id===selAud?'cur':''}" data-au="${a.id}" style="left:${X(a.s)}px;width:${Math.max(6,(a.e-a.s)*pps)}px;${waveBg(a)}"><span class="hl"></span>${I('music')} ${esc(a.name||'Zvuk')} · ${a.vol??100} %<span class="hr"></span></div>`;
+  // odpojený zvuk videa leží hned pod videem, ostatní zvuky dole
+  $('trVA').innerHTML=(E.audios||[]).filter(a=>a.asset==='__main').map(abHTML).join('');
+  $('trA').innerHTML=(E.audios||[]).filter(a=>a.asset!=='__main').map(abHTML).join('');
   renderVideoTrack();
   if (panel==='captions'){ /* seznam se obnoví při renderPanel */ }
   followTimeline(PV.currentTime,true);

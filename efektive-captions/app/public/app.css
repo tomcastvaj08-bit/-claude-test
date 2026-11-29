@@ -712,3 +712,11 @@ body.tlmax #editor .tl{width:100%}
 body.tlmax .vb .vwave{height:34%}
 .tr-o .ob img{position:absolute;top:0;height:100%;object-fit:cover;opacity:.85;pointer-events:none}
 .tr-o .ob{isolation:isolate}.tr-o .ob .ic,.tr-o .ob{text-shadow:0 1px 2px #000}
+/* odpojený zvuk videa hned pod videem */
+.tr-va{top:37px;height:14px}
+.tr-va .ab{font-size:9px;padding-top:0;align-items:center;background-color:#14532d;border-color:#22c55e;color:#dcfce7}
+.tr-va .ab .ic{width:9px;height:9px}
+body.tlmax .tr-va{top:72px;height:28px}
+body.tlmax .tr-c{top:104px}body.tlmax .tr-c2{top:150px}body.tlmax .tr-z{top:192px}body.tlmax .tr-o{top:224px}
+body.tlmax .tr-x{top:calc(224px + var(--ol)*var(--olh))}body.tlmax .tr-a{top:calc(258px + var(--ol)*var(--olh))}
+body.tlmax .tl-in{height:calc(330px + var(--ol)*var(--olh))}
