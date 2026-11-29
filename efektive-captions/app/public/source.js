@@ -73,7 +73,7 @@ async function openFrameSource(file, dispW, dispH) {
         while (queue.length && queue[0].timestamp <= us) { if (cur) cur.close(); cur = queue.shift(); }
         if ((queue.length && (queue.length >= 3 || si >= samples.length)) || flushDone) return cur || queue[0] || null;   // pár snímků dopředu = jistota, že žádný dřívější (B-snímek) ještě nepřijde
         feed();
-        if (!queue.length && !flushDone) await new Promise(r => { wake = r; setTimeout(r, 200); });
+        if (!flushDone) await new Promise(r => { wake = r; setTimeout(r, 200); });   // počkat na další snímek z dekodéru (nikdy ne prázdná smyčka)
       }
     },
     draw(c, frame, W, H) {
