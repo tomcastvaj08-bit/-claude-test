@@ -19,20 +19,20 @@ function mzHTML(){ const n=++mzN, f='mzr'+n, p='mzp'+n;
   <image href="maskot-wave.png" x="0" y="0" width="148" height="520"/>
   <path d="M34.5 123 C33 140 35 160 33.5 178 C33 186 34 192 34 197" stroke="#111" stroke-width="2.4" fill="none" stroke-linecap="round" filter="url(#${f})"/>
   <g class="mz-arm" filter="url(#${f})">
-    <path d="M41 124 L23 136 L-1 98 L17 86 Z" fill="url(#${p})" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M37.5 126.5 L26.5 133.5 L2.5 95.5 L13.5 88.5 Z" fill="url(#${p})" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
     <g class="mz-fore">
-      <circle cx="8" cy="92" r="10.5" fill="url(#${p})" stroke="#111" stroke-width="2.6"/>
-      <path d="M18 92 L14 50 L-6 51 L-2 93 Z" fill="url(#${p})" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M-6 56 C1 54 8 54 14 55" stroke="#111" stroke-width="2" fill="none"/>
-      <g fill="#d9649c" stroke="#111" stroke-width="2.2" stroke-linejoin="round">
-        <rect x="-9.5" y="18" width="5.6" height="22" rx="2.8" transform="rotate(-12 -6.7 40)"/>
-        <rect x="-3.4" y="13" width="5.8" height="26" rx="2.9" transform="rotate(-4 -0.5 39)"/>
-        <rect x="2.8" y="13.5" width="5.8" height="26" rx="2.9" transform="rotate(4 5.7 39)"/>
-        <rect x="8.6" y="18.5" width="5.4" height="22" rx="2.7" transform="rotate(12 11.3 40)"/>
-        <rect x="13" y="32" width="5.6" height="15" rx="2.8" transform="rotate(48 15.8 46)"/>
+      <circle cx="8" cy="92" r="6.8" fill="url(#${p})" stroke="#111" stroke-width="2.6"/>
+      <path d="M14.2 91.5 L11.2 51.5 L-1.2 52.5 L1.8 92.5 Z" fill="url(#${p})" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M-1 57 C3 55.5 7 55.5 11.5 56.5" stroke="#111" stroke-width="1.8" fill="none"/>
+      <g transform="translate(5 50) scale(0.72) translate(-3 -50)"><g fill="#d9649c" stroke="#111" stroke-width="2.2" stroke-linejoin="round">
+        <rect x="-0.3" y="10" width="6.2" height="30" rx="3.1"/>
         <path d="M-9 36 C-10 46 -6 52 3 52 C11 52 16 47 15 37 Z"/>
+        <path d="M-9.5 38 C-10.5 31 -3.8 30 -3.4 36.5 Z"/>
+        <path d="M5.9 36.5 C6.2 30.5 10.2 30.5 10.3 36.5 Z"/>
+        <path d="M10.2 37 C10.8 31.5 15.6 32 15 38 Z"/>
+        <path d="M-6 44 C-1 40.5 5 40.5 9 43" fill="none"/>
       </g>
-      <path d="M-2 44 c2 2 5 2 7 0" stroke="#b03e78" stroke-width="1.6" fill="none"/>
+      </g>
     </g>
   </g>
   <g class="mz-ex" filter="url(#${f})">

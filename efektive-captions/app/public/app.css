@@ -765,3 +765,8 @@ body.tlmax .tl-in{height:calc(330px + var(--ol)*var(--olh))}
 @keyframes mzarmup{from{transform:rotate(70deg)}to{transform:rotate(0)}}
 @keyframes mzwave2{0%,100%{transform:rotate(0)}30%{transform:rotate(-24deg)}70%{transform:rotate(16deg)}}
 .mzbub{right:104px;bottom:calc(250px + env(safe-area-inset-bottom))}
+/* rádce: víc nakloněný, víc vpravo, nohy schované pod okrajem obrazovky (postava celá, jen mimo obraz) */
+.mzpeek{bottom:calc(-96px + env(safe-area-inset-bottom));transform-origin:100% 100%}
+.mzpeek.on{transform:translateX(24%) rotate(-16deg)}
+.mzpeek.on.out{transform:translateX(140%) rotate(0)}
+.mzbub{right:96px;bottom:calc(150px + env(safe-area-inset-bottom))}
