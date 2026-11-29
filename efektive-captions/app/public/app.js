@@ -24,8 +24,8 @@ function mzHTML(){ const n=++mzN, f='mzr'+n, p='mzp'+n;
       <circle cx="8" cy="92" r="6.8" fill="url(#${p})" stroke="#111" stroke-width="2.6"/>
       <path d="M14.2 91.5 L11.2 51.5 L-1.2 52.5 L1.8 92.5 Z" fill="url(#${p})" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
       <path d="M-1 57 C3 55.5 7 55.5 11.5 56.5" stroke="#111" stroke-width="1.8" fill="none"/>
-      <g transform="translate(5 50) scale(0.72) translate(-3 -50)"><g fill="#d9649c" stroke="#111" stroke-width="2.2" stroke-linejoin="round">
-        <rect x="-0.3" y="10" width="6.2" height="30" rx="3.1"/>
+      <g transform="translate(5 52) scale(1.35) translate(-3 -50)"><g fill="#d9649c" stroke="#111" stroke-width="2.2" stroke-linejoin="round">
+        <rect x="-0.6" y="4" width="6.8" height="36" rx="3.4"/>
         <path d="M-9 36 C-10 46 -6 52 3 52 C11 52 16 47 15 37 Z"/>
         <path d="M-9.5 38 C-10.5 31 -3.8 30 -3.4 36.5 Z"/>
         <path d="M5.9 36.5 C6.2 30.5 10.2 30.5 10.3 36.5 Z"/>

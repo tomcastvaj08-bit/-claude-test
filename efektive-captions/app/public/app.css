@@ -770,3 +770,4 @@ body.tlmax .tl-in{height:calc(330px + var(--ol)*var(--olh))}
 .mzpeek.on{transform:translateX(24%) rotate(-16deg)}
 .mzpeek.on.out{transform:translateX(140%) rotate(0)}
 .mzbub{right:96px;bottom:calc(150px + env(safe-area-inset-bottom))}
+.mzpeek.on{transform:translateX(34%) rotate(-16deg)}
