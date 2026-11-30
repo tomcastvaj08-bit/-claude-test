@@ -269,3 +269,10 @@ Změny proměnných ve Vercelu se projeví až po novém nasazení (Redeploy).
 - **Nasazeno 24. 11. 17:46 (Praha)**: build `20261124174644`, nasazení `dpl_C98Dgen1bkZijsNtdCEfWiaKP5bo`, ověřeno na živém webu (cs/sk/pl/de).
 - Návrat na předchozí verzi: nasazení `dpl_2dUaYpX9HVDAAUJ2gfHC7mWrGmJi` (build 20261123194732) → ve Vercelu „Promote to Production“.
 - Nasazení z cloudu: `npx vercel@latest deploy --prod --yes --token <libovolný text bez pomlček>` ze složky s `.vercel/project.json` (orgId `team_7BV5XcK9zl4gAYcN9ln272tj`, projectId `prj_dYwIMfXR1lwDlBramidw7GXXBlMx`); skutečný token doplní proxy prostředí.
+
+**30. 11. 2026 – pozor, dvě větve najednou**
+- Mezi 24. a 29. 11. pokračoval jiný chat ve staré větvi `claude/lucid-maxwell-4k9eaj` (38 commitů) a nasadil z ní web.
+- Tím z produkce zmizely změny z 24. 11.: jazyky sk/pl/de, řádek s podporou a kontakt my@efektive.cz v podmínkách.
+- Obě větve jsou teď sloučené v `claude/efektive-app` (bez konfliktů, commit b90bc0c).
+- **Od teď pracovat a nasazovat jen z `claude/efektive-app`.**
+- Nové texty z 25.–29. 11. (soft glow, textové vrstvy, zvuk videa, hlášky) ještě nemají překlad do en/sk/pl/de.
