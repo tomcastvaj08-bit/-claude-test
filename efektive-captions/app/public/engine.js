@@ -34,6 +34,28 @@ E.pages=[];      // {a,b,s,e,kin,lines?,own,key}
 E.meta={};       // pageMeta podle id prvního slova: {own, so, eo}
 E.zones=[];      // úseky bez titulků [{s,e,label}]
 E.overlays=[];   // nálepky / obrázky přes video
+E.texts=[];      // vlastní textové vrstvy (nápis navíc): {id,text,s,e,own:{…styl…}} – kreslí se stejným enginem jako titulky
+// textová vrstva = „mini titulek“: na chvíli se podvrhnou slova / stránka / styl a použije se běžné kreslení titulků
+E.txtPrep = T => {
+  const key=T.text+'|'+T.s+'|'+T.e;
+  if (!T._w || T._key!==key){
+    // řádky = Enter; *slova v hvězdičkách* = hlavní (velký) řádek; bez hvězdiček je hlavní poslední řádek
+    let rows=String(T.text||'').split(/\n/).map(r=>r.split(/\s+/).filter(Boolean)).filter(r=>r.length); if (!rows.length) rows=[['TEXT']];
+    const words=[], lines=[]; let emRow=-1, inside=false;
+    rows.forEach((r,ri)=>{ const ids=[]; r.forEach(tok=>{ const open=/^\*/.test(tok), close=/\*$/.test(tok); if (open) inside=true; if (inside||open) emRow=emRow<0?ri:emRow; const clean=tok.replace(/^\*+|\*+$/g,'')||tok; if (close) inside=false; ids.push(words.length); words.push(clean); }); lines.push(ids); });
+    if (emRow<0) emRow=rows.length-1;
+    const dur=Math.max(0.3,Math.min(0.9,(T.e-T.s)*0.4)), ws=E.spread(words,T.s,T.s+dur);
+    ws.forEach((w,i)=>{ w.id=T.id+'_'+i; w.man=true; });
+    T._w=ws; T._key=key;
+    T._p={a:0,b:ws.length-1,s:T.s,e:T.e,layer:0,reLines:lines,reEm:T.noEm?-1:emRow,txt:true,
+      kin:[0,1,2,3].map(j=>({dx:hash(j+7)*2-1, dy:hash(j+107)*2-1, rot:hash(j+207)*2-1}))};
+  }
+  T._p.s=T.s; T._p.e=T.e; return T;
+};
+E.withText = (T,fn) => { E.txtPrep(T); const w=E.words, pg=E.pages, m=E.meta;
+  E.words=T._w; E.pages=[T._p]; E.meta={[T._w[0].id]:{own:T.own||{}}};
+  try{ return fn(T._p); } finally{ E.words=w; E.pages=pg; E.meta=m; } };
+E.textsAt = t => (E.texts||[]).filter(T=>t>=T.s && t<=T.e && String(T.text||'').trim());
 E.face=null;     // stopa obličeje [{t, box:[x0,y0,x1,y1]}|null] po 0.1 s
 E.flags={hidden:false, transparent:false, exporting:false, mute:false, pro:false};
 // vodoznak pro verzi bez předplatného
@@ -79,9 +101,9 @@ E.G = {
   negativ:false, shadowSize:25, shadowA:45, shadowDist:10, extrude:0, glow:30, glowMode:'always',
   fontMain:SF, wMain:500, mainItalic:false, fontEm:SF, wEm:900, emItalic:false,
   track:-4, gap:66, emScale:160, wordGap:160,
-  tilt:18, tiltX:4, persp:60, tiltAlt:true, kinetic:45, kinDir:'opposite', opacity:100, rot:0, layout:'cascade', layerOrder:'natural',
+  tilt:18, tiltX:4, persp:60, tiltAlt:true, tiltRand:false, tiltSeed:1, kinetic:45, kinDir:'opposite', opacity:100, rot:0, layout:'cascade', layerOrder:'natural',
   anim:'block', enter:'none', ease:'smooth', enterDur:35, fadeOut:true, wordByWord:true,
-  gloss:'off', glossAmt:70, glossOn:'main', fxShine:true, shineEvery:'3', shineSpeed:50, fxFlicker:false, fxShake:false, fxWiggle:false, wiggle:0,
+  gloss:'off', glossAmt:70, glossOn:'main', softMain:0, softSec:0, censor:true, fxShine:true, shineEvery:'3', shineSpeed:50, shineAmt:100, shineW:100, shineHalo:100, shineDelay:0, fxFlicker:false, fxShake:false, fxWiggle:false, wiggle:0,
   caseMain:'none', caseSec:'none', capMain3:true, punct:false, mainLine:'mid',
   behind:'off', emBlend:null, emBlendMix:0.5, emAlpha:null, emNeg:false, emNegLift:0.3, flickIn:false, flickOut:false, faceAuto:true, faceDodgeX:false,
   sfx:'none', sfxVol:70, trSfxVol:30, shineSfxVol:8, moveSfxVol:30, sfxAll:true, sfxWordsOn:true, sfxShineOn:true, sfxMoveOn:true, sfxTrOn:true, sfxWord:false, style:'base',
@@ -124,6 +146,8 @@ E.FONTS = [
   [ST('Snell Roundhand','"Pinyon Script", "Dancing Script", cursive'),700,'Snell Roundhand'],['"Pinyon Script"',400,'Pinyon Script (jako Snell, s háčky)'],
   ['"Playfair Display"',700,'Playfair'],['"Playfair Display"',900,'Playfair Black'],['"Playfair Display"',900,'Playfair Black Italic',true],
   ['"Russo One"',400,'Russo One (hranaté, oblé rohy)'],['"Archivo Expanded"',900,'Archivo Expanded Black (široké, tučné)'],['"Archivo SemiExpanded"',900,'Archivo SemiExpanded Black'],['"Saira Expanded"',900,'Saira Expanded Black (široké, hranaté)'],['"Saira Expanded"',800,'Saira Expanded (široké, hranaté)'],['"Saira"',900,'Saira Black'],['"Saira"',700,'Saira Bold'],
+  ['"Unbounded"',900,'Unbounded Black (EROFEST)'],['"Unbounded"',700,'Unbounded Bold'],['"Unbounded"',500,'Unbounded Medium'],
+  ['"Space Grotesk"',700,'Space Grotesk Bold'],['"Space Grotesk"',500,'Space Grotesk Medium (EROFEST)'],['"Space Grotesk"',400,'Space Grotesk Regular'],
   ['"Anton"',400,'Anton'],['"Bebas Neue"',400,'Bebas Neue'],['"Oswald"',700,'Oswald'],['"Nunito"',900,'Nunito Black'],
 ];
 
@@ -203,8 +227,13 @@ E.TEMPLATES = {
     layout:'center',maxLines:2,mainLine:'2',wpp:4,minMainWords:3,breakComma:true,balanceEnd:true,singleSec:true,posX:50,posY:58,tilt:0,tiltX:0,tiltAlt:false,kinetic:0,rot:0,
     cText:'#ffffff',cText2:'#ffffff',textGrad:false,grad:true,gradDir:'hc',gA:'#13d613',gB:'#bdf5bc',c1:'#13d613',c2:'#13d613',c3:'#13d613',c4:'#13d613',altOn:false,
     glow:95,glowMode:'always',glowSec:true,glowSecMul:0.85,bloom:100,shadowSize:32,shadowA:122,shadowDist:28,cShadow:'#000000',extrude:0,negativ:false,gloss:'off',punct:true,
-    caseMain:'upper',caseSec:'none',capMain3:false,anim:'glowslide',enter:'none',enterBy:'line',fadeOut:false,exitScale:null,exitDur:0.001,fxShine:false,fxFlicker:false,fxWiggle:false,wiggle:0},
+    caseMain:'upper',caseSec:'none',capMain3:false,anim:'glowslide',slideIn:true,shineAmt:60,fitW:0.9,enter:'none',enterBy:'line',fadeOut:false,exitScale:null,exitDur:0.001,fxShine:false,fxFlicker:false,fxWiggle:false,wiggle:0},
     pv:'<span style="font-family:\'Russo One\';font-weight:400;color:#fff;text-shadow:0 3px 4px rgba(0,0,0,.7)">to říkají</span><br><b style="font-family:\'Russo One\';font-weight:400;background:linear-gradient(90deg,#1abb1c,#b4f2b4 48%,#1abb1c);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 6px #1aa81c)">BANKY,</b>'};
+  // EROFEST: Unbounded (hlavní řádek) + Space Grotesk (vedlejší), červená z webu → červená z loga, 3D lesk, soft glow 28
+  T.erofest={cat:'trending', d3:true, name:'', set:{...B, fontMain:'"Space Grotesk"',wMain:500,fontEm:'"Unbounded"',wEm:900,mainItalic:false,emItalic:false,
+    track:-2,trackEm:-3,emScale:128,gap:74,rowDy3:-10,cText:'#ffffff',cText2:'#d4d4d4',...col('#FF4757','#E31513','#f22a37'),gradHold:0.3,
+    gloss:'gloss',glossAmt:70,glossOn:'main',softMain:28,softSec:28,negativ:false,extrude:0,extrudeStyle:'light',tilt:0,tiltAlt:false,tiltX:0},
+    pv:'<span style="font-family:\'Space Grotesk\';font-weight:500;color:#e8e8e8">začněte mě</span><br><b style="font-family:Unbounded;font-weight:900;background:linear-gradient(#FF4757,#E31513);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 5px rgba(255,71,87,.45))">Sledovat</b>'};
   E.TEMPLATES=T;
   // názvy podle pořadí v nabídce: Styl 1, Styl 2, … (bez jmen klientů)
   let n=0; for (const t of Object.values(E.TEMPLATES)) t.name='Styl '+(++n);
@@ -214,7 +243,13 @@ Object.assign(E.G, E.TEMPLATES.base.set);
 // ================= STYL TITULKU =================
 E.keyOf = p => p ? E.words[p.a].id : 0;
 E.styleOf = p => { const own = p && E.meta[E.keyOf(p)] && E.meta[E.keyOf(p)].own; const S = Object.assign({}, E.G, own||{}); S._k = p ? E.pages.indexOf(p) : 0; S._ownShine = !!(own && own.fxShine===true && !('shineEvery' in own)); return S; };   // shine zapnutý jen u tohoto titulku → svítí vždy (nezávisle na „každý N-tý“)
-E.tiltOf = S => (S.tiltAlt && (S._k%2)) ? -S.tilt : S.tilt;
+// náklon: stejný / střídat vlevo-vpravo / RANDOM (vpravo, vlevo i rovně namíchané – nikdy 3× stejně za sebou, rovně nikdy 2× za sebou)
+const TILT_SEQ={};
+function tiltSign(k,seed){ let q=TILT_SEQ[seed]; if(!q) q=TILT_SEQ[seed]=[];
+  for (let i=q.length;i<=k;i++){ let v, n=0; do { const r=hash(i*7.13+seed*31.7+n*3.1); v = r<0.36?1 : r<0.72?-1 : 0; if (i>=4 && q[i-1]&&q[i-2]&&q[i-3]&&q[i-4]) v=0; n++; }   // rovně aspoň každý 5. titulek
+      while (n<8 && ((i>=2 && q[i-1]===v && q[i-2]===v) || (v===0 && q[i-1]===0) || (i===0 && v===0))); q.push(v); }
+  return q[k]; }
+E.tiltOf = S => S.tiltRand ? S.tilt*tiltSign(Math.max(0,S._k|0), S.tiltSeed||1) : (S.tiltAlt && (S._k%2)) ? -S.tilt : S.tilt;
 
 // ================= SLOVA, ZÓNY, OPRAVY =================
 const stripPunct=s=>s.replace(/[.,!?;:…"“”„]+$/u,'').replace(/^[„"“]+/u,'');
@@ -270,8 +305,11 @@ E.buildPages = () => {
     const w=W[i], prev=W[i-1];
     if (E.inZone(w)){ if (c){ pages.push(c); c=null; } continue; }
     // titulek s řádky napsanými ručně v bublině (Enter = nový řádek): drží slova i řádky přesně tak, jak jsou napsané
-    if (c && c.manual && !w.br){ if (w.nl) c.lines.push([i]); else c.lines[c.lines.length-1].push(i); c.b=i; continue; }
-    let br = !c || w.br || (prev && w.s-prev.e > 0.6) || (prev && endsSentence(prev)) || (prev && E.inZone(prev));
+    if (c && c.manual && !w.br && !(c.mn && i-c.a>=c.mn)){ const row=c.lines[c.lines.length-1], r=Math.min(2,c.lines.length-1);
+      // ručně přepsaný titulek bez Enteru: zůstane jeden titulek, ale řádky se zalomí samy podle šířky
+      const wrap = c.auto && c.lines.length<maxRows && (rowW ? rowW(row.concat(i),r)>rowW.max[r] : row.concat(i).reduce((a,j)=>a+W[j].t.length+1,0)>18);
+      if (w.nl || wrap) c.lines.push([i]); else row.push(i); c.b=i; continue; }
+    let br = !c || w.br || (c.manual && c.mn>0 && i-c.a>=c.mn) || (prev && w.s-prev.e > 0.6) || (prev && endsSentence(prev)) || (prev && E.inZone(prev));
     if (!br && c && G.breakComma && prev && /,["“”»)]*$/.test(prev.raw||'') && (i-c.a)>=2) br=true;   // čárka po 2+ slovech = nový titulek (Styl 25)
     if (!br && c){
       if (fill){
@@ -289,7 +327,7 @@ E.buildPages = () => {
         else { L.push(i); c.b=i; continue; }
       } else if ((i-c.a) >= (c.lim||G.wpp)) br=true;
     }
-    if (br){ if(c) pages.push(c); const man=!!(E.meta[w.id] && E.meta[w.id].ml); c={a:i,b:i,lines:(man||G.maxChars>0||fill)?[[i]]:null,fill:fill&&!man,manual:man}; if (man) continue;
+    if (br){ if(c) pages.push(c); const man=!!(E.meta[w.id] && E.meta[w.id].ml); c={a:i,b:i,lines:(man||G.maxChars>0||fill)?[[i]]:null,fill:fill&&!man,manual:man,auto:man&&E.meta[w.id].ml==='auto',mn:man?(E.meta[w.id].mn|0):0}; if (man) continue;
       // Styl 25 (balanceEnd): dlouhá věta se rozdělí rovnoměrně a víc slov dostane její konec („Víte kam“ | „prý nic / NEDOSTANETE?“)
       if (G.balanceEnd && !fill && !(G.maxChars>0)){ let j=i+1; for (; j<W.length; j++){ const q=W[j], pq=W[j-1];
           if (q.br || E.inZone(q) || q.s-pq.e>0.6 || endsSentence(pq) || (G.breakComma && /,["“”»)]*$/.test(pq.raw||'') && j-i>=2)) break; }
@@ -302,8 +340,9 @@ E.buildPages = () => {
   pages.forEach((p,k)=>{
     const m=E.meta[W[p.a].id];
     let nxt=null; for (let q=k+1;q<pages.length;q++) if (pages[q].layer===p.layer){ nxt=pages[q]; break; }
-    const end=W[p.b].e+1.2;
+    const end=W[p.b].e+(G.endTail??1.2);   // jak dlouho titulek zůstane po posledním slově (pak zmizí, když nikdo nemluví)
     p.e = nxt ? Math.min(end,nxt.s) : W[p.b].e+0.5;
+    if (G.holdNext){ const D=E.outDur?E.outDur():0; p.e = nxt ? nxt.s : (D>0 ? D : W[p.b].e+1.5); }   // titulek drží až do dalšího (žádné mezery)
     // konec titulku utnout před začátkem další zóny bez titulků (grafika / logo)
     const z=E.zones.filter(z=>z.s>=W[p.b].e-0.05).sort((a,b)=>a.s-b.s)[0]; if (z) p.e=Math.min(p.e, z.s);
     if (m && m.eo!=null) p.e = nxt ? Math.min(m.eo, nxt.s) : m.eo;
@@ -368,8 +407,14 @@ E.groupsOf = (p,S) => {
   return lines.map((l,i)=>({ids:l,em:mains.includes(i),slot:(p.fill&&!manual.length)||p.manual?Math.min(i,2):undefined}));
 };
 function applyCase(s,mode){ if (mode==='upper') return s.toLocaleUpperCase(); if (mode==='lower') return (/\p{Ll}\p{Lu}/u.test(s) || /^\p{Lu}{2,}$/u.test(s)) ? s : s.toLocaleLowerCase(); /* značky (MyceLove) a zkratky zůstanou, jak jsou */ if (mode==='title') return s.charAt(0).toLocaleUpperCase()+s.slice(1); return s; }
+// sprostá slova: zobrazí se jen začátek + tři tečky (píčo → PI...)
+const CENSOR=/^(p[ií][čc]|kurv|kokot|zmrd|[čc]ur[aá]k|jeb|vyjeb|zajeb|ojeb|ujeb|pojeb|rozjeb|dojeb|najeb|přejeb|odjeb|zjeb|mrd)/iu;
+E.isSwear = w => CENSOR.test(String(w.t||w.raw||'').normalize('NFC'));
 E.txt = (w,S,isEm) => {
-  let s = S.punct ? (w.raw||w.t) : w.t;
+  // interpunkce vypnutá: zmizí jen tečky, čárky, středníky a uvozovky – otazník, vykřičník a tři tečky zůstanou;
+  // ručně napsané slovo (úprava textu, vlastní text) zůstane přesně, jak ho uživatel napsal
+  let s = (S.punct || w.man) ? (w.raw||w.t) : (String(w.raw||w.t).replace(/[,;:"“”„]+$/u,'').replace(/^[„"“]+/u,'').replace(/([^.])\.$/u,'$1') || w.t);
+  if (S.censor!==false && E.isSwear(w)){ const core=String(w.t||s); s=core.slice(0,2)+'...'; }
   s = applyCase(s, isEm ? (S.caseMain||S.case||'none') : (S.caseSec||S.case||'none'));
   // velké první písmeno v hlavním řádku – jen slova od 3 písmen („to na“ zůstane malé)
   if (isEm && S.capMain3 && (S.caseMain||'none')==='none' && letters(w)>=3) s=s.charAt(0).toLocaleUpperCase()+s.slice(1);
@@ -388,7 +433,7 @@ const easeElastic = x => x===0?0:x===1?1:Math.pow(2,-10*x)*Math.sin((x*10-0.75)*
 E.ease={easeBack,easeBounce,easeElastic};
 // ČEŠTINA VŽDY CELÁ: (1) systémové písmo (iPhone), které nemá všechna česká písmena, se nepoužije – celý text jde
 // náhradním písmem ze stacku (žádné míchání písem v jednom slově); (2) u přibalených písem se hned načte i část s háčky/čárkami.
-const CZ_TEST='ÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž', BUNDLED=new Set(['Russo One','Archivo Expanded','Archivo SemiExpanded','Inter Tight','Inter','Montserrat','Poppins','Roboto','Rubik','Nunito','Playfair Display','Libre Baskerville','Courier Prime','Bodoni Moda','Caveat','Dancing Script','Anton','Bebas Neue','Oswald','Outfit','Open Sans','Pinyon Script','Schibsted Grotesk','Saira','Saira Expanded']);
+const CZ_TEST='ÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž', BUNDLED=new Set(['Russo One','Archivo Expanded','Archivo SemiExpanded','Inter Tight','Inter','Montserrat','Poppins','Roboto','Rubik','Nunito','Playfair Display','Libre Baskerville','Courier Prime','Bodoni Moda','Caveat','Dancing Script','Anton','Bebas Neue','Oswald','Outfit','Open Sans','Pinyon Script','Schibsted Grotesk','Saira','Saira Expanded','Unbounded','Space Grotesk']);
 const czCache=new Map(), czLoaded=new Set();
 function famList(st){ return (st.match(/"[^"]+"|'[^']+'|[^,]+/g)||[]).map(x=>x.trim()).filter(Boolean); }
 function czOk(name){ const tc=(czOk.c||(czOk.c=document.createElement('canvas').getContext('2d'))); const w=f=>{ tc.font=`100px ${name}, ${f}`; return CZ_TEST.split('').map(ch=>tc.measureText(ch).width.toFixed(1)).join(); }; return w('monospace')===w('serif'); }
@@ -425,6 +470,9 @@ function layoutRaw(p,S,scaleMul){
     return {ids,fam,wt,it,px,em:isEm,ws,sp,total,track,cond};
   };
   for (const g of groups){ const L=mk(g.ids,g.em,lines.length); L.slot=g.slot; lines.push(L); }
+  // fitW: řádek širší než daná část videa se zmenší, aby nepřečuhoval přes okraje (např. „STOPROCENTNĚ FOKUSOVAT“)
+  // pojistka: žádný řádek nesmí přečuhovat přes okraj videa (i ručně přepsaný titulek bez Enteru)
+  { const fw=S.fitW>0?S.fitW:0.92; for (const L of lines){ const lim=W*fw; if (L.total>lim){ const k=lim/L.total; L.px*=k; L.ws=L.ws.map(x=>x*k); L.sp*=k; L.total=lim; } } }
   let y=0; const ys=[];
   if (lines.length && lines.every(L=>L.slot!=null) && !S.noSlots){
     // Base: pevné sloty (horní / hlavní / spodní) – horní řádek je na stejném místě i u kratšího titulku
@@ -474,6 +522,16 @@ E.mainColor=mainColor;
 const SPR=new Map();
 // dočtené písmo (např. část s háčky) → předkreslená slova zahodit, ať se překreslí správným písmem
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',()=>{ SPR.clear(); if (window.RE && RE.invalidate) RE.invalidate(); });   // Reality: rozmístění změřit znovu správným písmem
+// rozmazání po krocích (zmenšit / zvětšit vždy 2×) – hladké, bez ctx.filter (funguje i v Safari / iPhone)
+function blurDown(src,W,H,levels){ let cur=src, w=W, h=H; const st=[];
+  for (let i=0;i<levels;i++){ const nw=Math.max(1,Math.ceil(w/2)), nh=Math.max(1,Math.ceil(h/2)), t=document.createElement('canvas'); t.width=nw; t.height=nh; const tc=t.getContext('2d'); tc.imageSmoothingEnabled=true; tc.imageSmoothingQuality='high'; tc.drawImage(cur,0,0,w,h,0,0,nw,nh); st.push([w,h]); cur=t; w=nw; h=nh; }
+  for (let i=levels-1;i>=0;i--){ const [tw,th]=st[i], t=document.createElement('canvas'); t.width=tw; t.height=th; const tc=t.getContext('2d'); tc.imageSmoothingEnabled=true; tc.imageSmoothingQuality='high'; tc.drawImage(cur,0,0,w,h,0,0,tw,th); cur=t; w=tw; h=th; }
+  return cur; }
+const SOFT=new WeakMap();
+function softOf(sp,px){ let g=SOFT.get(sp); if (g) return g;
+  const P=Math.ceil(px*0.9), W=sp.cv.width+P*2, H=sp.cv.height+P*2, base=document.createElement('canvas'); base.width=W; base.height=H; base.getContext('2d').drawImage(sp.cv,P,P);
+  const lv=n=>Math.max(1,Math.min(7,Math.round(Math.log2(Math.max(2,px*n)))));
+  g={near:blurDown(base,W,H,lv(0.09)), wide:blurDown(base,W,H,lv(0.35)), x:sp.x-P, y:sp.y-P, w:W, h:H}; SOFT.set(sp,g); return g; }
 function wordSprite(kind,s,L,tk,fd,fill,S,glowCol){
   const key=[kind,s,L.fam,L.wt,L.it?1:0,L.px.toFixed(2),tk,fd,S.shadowSize,S.shadowA,S.shadowDist,S.cShadow,S.extrude||0,S.extrudeStyle||'light',S.gloss||'off',S.glossAmt??70,S.glossOn||'main',L.em?1:0,kind==='glow'?S.glow+'|'+glowCol:'b'+(S.bloom||0)+'|'+(L.em?glowCol:S.cText)].join('~');
   let sp=SPR.get(key); if (sp){ SPR.delete(key); SPR.set(key,sp); return sp; }
@@ -483,13 +541,18 @@ function wordSprite(kind,s,L,tk,fd,fill,S,glowCol){
   const half=Math.max(measureT(m,s,px,tk)/2, mt.actualBoundingBoxLeft||0, mt.actualBoundingBoxRight||0)+px*0.08;
   const sb=S.shadowSize>0?px*S.shadowSize/100*1.15:0, sx=px*S.shadowDist/100*0.12, sy=px*S.shadowDist/100*0.9;
   const glOn=S.glossOn||'main', gl=(S.gloss&&S.gloss!=='off'&&kind!=='glow'&&(glOn==='both'||(glOn==='main')===!!L.em))?S.gloss:null, gA=(S.glossAmt??70)/100;
-  const ex=(S.extrude>0)?px*(S.extrudeStyle==='dark'?0.16:0.12)*S.extrude/100:0, gb=kind==='glow'?px*(0.3+S.glow/100*0.9):0;
+  const ex=(S.extrude>0)?px*(S.extrudeStyle==='dark'?0.16:0.12)*S.extrude/100:0, gb=kind==='glow'?px*(0.3+S.glow/100*0.9):kind==='soft'?px*0.42:0;
   const pad=Math.ceil(Math.max(sb*1.6+Math.max(Math.abs(sx),Math.abs(sy))+ex*1.05, gb*1.6, ex*1.2, gl?px*0.12:0)+px*0.12);
   const W=Math.ceil(half*2+pad*2), H=Math.ceil(asc+desc+pad*2), cx=W/2, cy=pad+asc;
   cvs.width=W; cvs.height=H;
   setFont(m,L.fam,L.wt,L.it,px,tk); m.textBaseline='middle'; m.textAlign='center'; m.translate(cx,cy);
   if (kind==='glow'){
     m.shadowColor=hexA(glowCol,0.9); m.shadowBlur=gb; m.fillStyle=glowCol; fillT(m,s,0,0,px,tk);
+  } else if (kind==='soft'){
+    // SOFT GLOW (jako v DaVinci): jen rozmazaná světla písma, bez písma samotného – úzká + široká vrstva
+    const off=W*4; m.fillStyle='#000';
+    m.shadowOffsetX=off; m.shadowColor=hexA(glowCol,0.85); m.shadowBlur=px*0.12; fillT(m,s,-off,0,px,tk);
+    m.shadowColor=hexA(glowCol,0.6); m.shadowBlur=px*0.38; fillT(m,s,-off,0,px,tk);
   } else {
     // stejná výplň jako dřív (přechod v souřadnicích slova)
     let f=fill;
@@ -579,7 +642,8 @@ function glowReveal(c,w,L,x,wWidth,since,S,k){
   const [mA,mB]=mainColor(S,k), tk=L.track??S.track;
   // pořadí písmene v celém řádku (víc slov = jedna souvislá vlna)
   const wi=E.words.indexOf(w), words=L.ids.map(i=>E.txt(E.words[i],S,true)), pos=L.ids.indexOf(wi);
-  let before=0; for (let i=0;i<pos;i++) before+=chars(words[i]).length+1; const total=Math.max(1,words.reduce((a,s2)=>a+chars(s2).length,0)+words.length-1);
+  let before=0; for (let i=0;i<pos;i++) before+=chars(words[i]).length+1; let total=Math.max(1,words.reduce((a,s2)=>a+chars(s2).length,0)+words.length-1);
+  if ((S.enterBy||'')==='word'){ before=0; total=Math.max(1,chars(E.txt(w,S,true)).length); }   // po slovech: každé slovo se odhalí samo od svého začátku
   const s=E.txt(w,S,true), ch=chars(s), W0=Math.min(cv.width,cv.height);
   const sq=clamp(since/0.3), slide=-Math.pow(1-sq,2)*W0*0.065;   // celý řádek dojede o ~6,5 % šířky doprava (změřeno z předlohy)
   setFont(c,L.fam,L.wt,L.it,L.px,tk); c.textBaseline='middle'; c.textAlign='center';
@@ -662,8 +726,16 @@ function drawWord(c, w, L, x, wWidth, t, p, S, k, j){
   else if (S.anim==='glowslide'){
     // Styl 25: bílý řádek se objeví hned (střih), zelený se odhaluje po písmenech zleva (viz glowReveal níž); odchod = střih
     if (since<0) return;
-    a = (t<p.e) ? 1 : 0;
-    if (L.em && since<GLOW_REV){ c.save(); c.globalAlpha=(S.opacity??100)/100; glowReveal(c,w,L,x,wWidth,since,S,k); c.restore(); return; }
+    a = (t<p.e) ? (flick ? exA : 1) : 0;   // odchod flickerem (když je zapnutý), jinak střih
+    if (L.em && S.flickIn){ a *= since<FLICK_DUR ? FLICK[FLICK.length-1-Math.min(FLICK.length-1,Math.floor(since*30))] : 1; }   // příchod flickerem místo odhalení
+    else if (S.slideIn){
+      // plynulý příjezd: první bílé slovo zleva, další bílá se zařadí zprava, zelené vyjede zespodu
+      const Wm=Math.min(cv.width,cv.height), dur=L.em?0.55:0.5, q=clamp(since/dur), e=1-Math.pow(1-q,4), r=1-e;
+      const first = by==='word' ? (w===E.words[p.a]) : (L.ids[0]===p.a);
+      if (L.em) dy+=r*L.px*1.5; else if (first) dx-=r*Wm*0.32; else dx+=r*Wm*0.22;
+      const qa=clamp(since/0.22); a*=qa*qa*(3-2*qa);
+    }
+    else if (L.em && since<GLOW_REV){ c.save(); c.globalAlpha=(S.opacity??100)/100; glowReveal(c,w,L,x,wWidth,since,S,k); c.restore(); return; }
   }
   else if (S.anim==='whip'){
     // jako v realitních reels: slovo vystřelí ze strany (řádky střídavě zleva / zprava), prudce dobrzdí, s rozmazáním pohybu
@@ -763,6 +835,12 @@ function drawWord(c, w, L, x, wWidth, t, p, S, k, j){
     c.globalCompositeOperation='source-over';
     if (L.em && S.emBlend){ const a0=c.globalAlpha; c.globalAlpha=a0*(S.emBlendMix??0.5); c.drawImage(sp.cv,sp.x,sp.y); c.globalAlpha=a0; }   // + polovičně krytá barva: čitelné i na světlém pozadí
     if (postGlow) postGlow();
+    // SOFT GLOW (jako v DaVinci): rozmazaná kopie HOTOVÉHO písma (i s 3D leskem) se přičte zpátky jako světlo.
+    // Zvlášť síla pro hlavní a vedlejší řádky (0 = vypnuto). Klepnutá slova (w.sg) svítí, i když je řádek na 0.
+    const sv=L.em?(S.softMain||0):(S.softSec||0), sAmt=sv>0?sv:(w.sg?60:0);
+    if (sAmt>0){ const g=softOf(sp,L.px); c.save(); c.shadowColor='transparent'; c.globalCompositeOperation='screen';
+      const a0=c.globalAlpha; c.globalAlpha=a0*Math.min(1,sAmt/100); c.drawImage(g.near,g.x,g.y,g.w,g.h);
+      c.globalAlpha=a0*Math.min(1,sAmt/100*0.85); c.drawImage(g.wide,g.x,g.y,g.w,g.h); c.restore(); }
   } else if (E._glowPass==='only'){ c.restore(); return; } else {
   if (L.em && S.negativ){ if (E._negPass!=='only') c.globalCompositeOperation='difference'; fill='#ffffff'; }   // ve 3D průchodu bílé písmo, negativ se udělá až při vložení do videa
   else if (S.shadowSize>0){ c.shadowColor=hexA(S.cShadow,S.shadowA/100*0.8); c.shadowBlur=L.px*S.shadowSize/100*1.15; c.shadowOffsetX=L.px*S.shadowDist/100*0.12; c.shadowOffsetY=L.px*S.shadowDist/100*0.9; }
@@ -772,7 +850,7 @@ function drawWord(c, w, L, x, wWidth, t, p, S, k, j){
   // a kolem písmen vznikne jemná záře. Záře se dělá rozmazáním zmenšením (žádný stín) na plátně s velkou rezervou → nic se neořízne.
   const shineOk = S._ownShine || (S.shineEvery==='rand' ? hash(k*7+3)<0.45 : (k % (+S.shineEvery||1) === 0));
   if (S.fxShine && shineOk && L.em && !S.negativ){
-    const dur = 2.4 - S.shineSpeed/100*1.3, st = -0.3, q = (since-st)/dur;   // lesk vyjede hned s příletem slova
+    const dur = 1.3 - S.shineSpeed/100*0.5, st = -0.2 + (S.shineDelay||0)/100, q = (since-st)/dur;   // shineDelay: o kolik později lesk přejede (0–1 s)   // lesk přejíždí už během příletu slova (vrchol ~0,3 s po začátku)
     if (q>0 && q<1){
       const ph = q*q*(3-2*q), env=Math.sin(Math.PI*q);
       const m = shineCtx();
@@ -787,7 +865,7 @@ function drawWord(c, w, L, x, wWidth, t, p, S, k, j){
       fillT(m, s, Wc/2, cy, L.px, tk);
       // 2) měkké šikmé světlo jen do písmen
       m.globalCompositeOperation='source-in';
-      const bw=Math.max(L.px*0.9, tw*0.26), sk=Hc*0.3, x=-bw-sk + ph*(Wc+2*bw+2*sk);
+      const bw=Math.max(L.px*0.9, tw*0.26)*(S.shineW??100)/100, sk=Hc*0.3, x=-bw-sk + ph*(Wc+2*bw+2*sk);
       const g=m.createLinearGradient(x-bw/2,0,x+bw/2,0);
       g.addColorStop(0,'rgba(255,248,225,0)'); g.addColorStop(0.3,'rgba(255,248,225,.35)'); g.addColorStop(0.5,'rgba(255,255,255,1)'); g.addColorStop(0.7,'rgba(255,248,225,.35)'); g.addColorStop(1,'rgba(255,248,225,0)');
       m.setTransform(1,0,-sk/Hc,1,sk/2,0); m.fillStyle=g; m.fillRect(-sk,0,Wc+sk*2,Hc);
@@ -812,10 +890,11 @@ function drawWord(c, w, L, x, wWidth, t, p, S, k, j){
       // záře hlavně do výšky (svisle víc než vodorovně) → svítí jen kolem proužku, ne celé slovo
       const wide=blurAt(lv+1,lv,'w'), near=blurAt(Math.max(1,lv-1),Math.max(1,lv-1),'n');   // do stran i do výšky, víc do stran
       c.save(); c.shadowColor='transparent'; c.globalCompositeOperation='lighter'; c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high';
-      const A=a*((S.opacity??100)/100)*env;
-      c.globalAlpha=Math.min(1,A*0.75); c.drawImage(wide.cv,0,0,wide.w,wide.h,-Wc/2,-cy,Wc,Hc);   // jemná záře kolem slova
-      c.globalAlpha=A*0.45; c.drawImage(near.cv,0,0,near.w,near.h,-Wc/2,-cy,Wc,Hc);              // bližší záře
-      c.globalAlpha=A*0.55; c.drawImage(shine,0,0,Wc,Hc,-Wc/2,-cy,Wc,Hc);       // světlo v písmenech
+      const A=a*((S.opacity??100)/100)*env*((S.shineAmt??100)/100);
+      const HA=(S.shineHalo??100)/100;   // záře kolem slova (0 = jen světlo v písmenech)
+      c.globalAlpha=Math.min(1,A*0.5*HA); c.drawImage(wide.cv,0,0,wide.w,wide.h,-Wc/2,-cy,Wc,Hc);   // jemná záře kolem slova
+      c.globalAlpha=Math.min(1,A*0.3*HA); c.drawImage(near.cv,0,0,near.w,near.h,-Wc/2,-cy,Wc,Hc);              // bližší záře
+      c.globalAlpha=Math.min(1,A*0.42); c.drawImage(shine,0,0,Wc,Hc,-Wc/2,-cy,Wc,Hc);       // světlo v písmenech
       c.restore();
     }
   }
@@ -974,7 +1053,7 @@ function project3D(src, bx, by, S, target){
 // ---------- OVERLAY (nálepky / obrázky přes video) ----------
 // o = {id, src:Image|Video|null, emoji?, s, e, x, y (střed v %), w (% šířky), rot, anim, wiggle, above}
 // čas uvnitř video overlaye: od začátku overlaye, se zpomalením / zrychlením (speed), dokola
-E.ovTime=(o,t)=>{ const el=o.src, d=(el&&el.duration&&isFinite(el.duration))?el.duration:0, v=Math.max(0,(t-o.s)*(o.speed||1)); return d>0.05 ? (v % d) : v; };
+E.ovTime=(o,t)=>{ const el=o.src, d=(el&&el.duration&&isFinite(el.duration))?el.duration:0, v=Math.max(0,(t-o.s)*(o.speed||1)+(o.in||0));   /* o.in = od kterého místa overlay hraje (po rozstřižení) */ return d>0.05 ? (v % d) : v; };
 E.drawOverlay = (c, o, t) => {
   if (o.emoji) return;   // emoji nálepky už aplikace nemá (ani ze starých projektů)
   if (t<o.s || t>o.e) return;
@@ -989,12 +1068,13 @@ E.drawOverlay = (c, o, t) => {
     c.save(); c.setTransform(1,0,0,1,0,0); c.globalAlpha=1; try{ c.drawImage(s,(W-dw)/2,(H-dh)/2,dw,dh); }catch(e){} c.restore(); return;
   }
   const q=clamp(since/0.5), eo=1-Math.pow(2,-10*q), fadeOut=clamp(left/0.25);
-  let a=fadeOut, sx=1, sy=1, dx=0, dy=0, r=(o.rot||0)*Math.PI/180;
+  let a=o.anim==='none'?1:fadeOut, sx=1, sy=1, dx=0, dy=0, r=(o.rot||0)*Math.PI/180;   // bez animace = žádný příjezd ani odjezd (ani zeslabení)
   let wpx=W*o.w/100;
   const tro=o.trk?E.trkOffset(o.trk,t,o.x,o.y):null; if (tro && E.tracks[o.trk].scale) wpx*=tro.k;
   let h = wpx; if (o.src && (o.src.naturalWidth||o.src.videoWidth)) { const iw=o.src.naturalWidth||o.src.videoWidth, ih=o.src.naturalHeight||o.src.videoHeight; h=wpx*ih/iw; }
   const SRC=o._frame||o.src;   // při exportu předem přečtený snímek overlaye
   switch(o.anim){
+    case 'none': break;
     case 'standard': a*=eo; sx=sy=0.9+0.1*eo; break;
     case '3d': { const ang=(1-eo)*Math.PI/2; sx=Math.cos(ang); a*=clamp(q*3); dy=-(1-eo)*h*0.05; break; }
     case 'carousel3d': { const ang=since*1.6; sx=Math.cos(ang); a*=clamp(q*3)*(0.55+0.45*Math.abs(Math.cos(ang))); break; }
@@ -1272,12 +1352,14 @@ E.render = (t, opts={}) => {
   if (E.G.mix3d && !F.hidden && E.drawMix){ E.lastBox=null; E.lastLines=null; E.drawMix(ctx,t); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.shadowColor='transparent'; for (const o of E.ovOrder()) if (E.ovAbove(o)) E.drawOverlay(ctx,o,t); E.drawWatermark(ctx,cv.width,cv.height); return; }
   const ks=F.hidden?[]:E.pagesAt(t);
   const k=E.pageAt(t);
-  if (!ks.length){ E.lastBox=null; E.lastLines=null; E.lastAll=[]; for (const o of E.ovOrder()) if (E.ovAbove(o)) E.drawOverlay(ctx,o,t); E.drawWatermark(ctx,cv.width,cv.height); return; }
+  const tx=F.hidden?[]:E.textsAt(t); E.lastTexts=[];
+  if (!ks.length && !tx.length){ E.lastBox=null; E.lastLines=null; E.lastAll=[]; for (const o of E.ovOrder()) if (E.ovAbove(o)) E.drawOverlay(ctx,o,t); E.drawWatermark(ctx,cv.width,cv.height); return; }
   let mainLines=null, mainS=null, behind=false;
   // text za hlavou (chytře): snímek bez titulků si zapamatovat, po titulcích přes ně znovu nakreslit hlavu
-  const headOn = !F.transparent && window.HEAD && HEAD.data && ks.some(kk=>E.styleOf(E.pages[kk]).behind==='head') && HEAD.has(E.out2src?E.out2src(t):t);
+  const tS=T=>E.withText(T,p=>E.styleAt(p,t));
+  const headOn = !F.transparent && window.HEAD && HEAD.data && (ks.some(kk=>E.styleOf(E.pages[kk]).behind==='head') || tx.some(T=>tS(T).behind==='head')) && HEAD.has(E.out2src?E.out2src(t):t);
   // text za postavou (v2): podklad pod postavou si zapamatovat, po titulcích přes ně znovu nakreslit postavu
-  const bOn=kk=>E.styleAt(E.pages[kk],t).behind==='on', kBack=ks.filter(bOn), kFront=ks.filter(kk=>!bOn(kk));   // titulky za postavou se kreslí první, pak postava, pak ostatní
+  const bOn=kk=>(typeof kk==='object'?tS(kk):E.styleAt(E.pages[kk],t)).behind==='on', all=[...ks,...tx], kBack=all.filter(bOn), kFront=all.filter(kk=>!bOn(kk));   // vlastní texty se kreslí po titulcích (nad nimi)   // titulky za postavou se kreslí první, pak postava, pak ostatní
   const pXf=E.vxfAt(t), pR=(!F.transparent && window.PERSON && PERSON.data && kBack.length) ? PERSON.rect(t,cv.width,cv.height,pXf) : null;
   if (pR){ if (!pbase||pbase.width!==cv.width||pbase.height!==cv.height){ pbase=document.createElement('canvas'); pbase.width=cv.width; pbase.height=cv.height; }
     const x=pbase.getContext('2d'); x.clearRect(pR.x,pR.y,pR.w,pR.h); x.drawImage(cv,pR.x,pR.y,pR.w,pR.h,pR.x,pR.y,pR.w,pR.h); }
@@ -1286,7 +1368,9 @@ E.render = (t, opts={}) => {
   const wbox=[];
   const kMain = ks.includes(E.focusPage) ? E.focusPage : k;   // vybraný titulek (v Reality jsou na obrazovce dva naráz)
   E.lastAll=[];
-  const drawK=kk=>{ const r=drawPage(kk,t);
+  const drawK=kk=>{ if (typeof kk==='object'){ const r=E.withText(kk,()=>drawPage(0,t)); if (r.lines && r.lines.length) E.lastTexts.push({T:kk, lines:r.lines, S:r.S});
+      if (r.S.behind==='on') behind=true; if (headOn && r.lines && r.S.behind==='head') wbox.push(...E.withText(kk,()=>wordBoxes(r.lines,r.S))); return; }
+    const r=drawPage(kk,t);
     if (r.lines && r.lines.length) E.lastAll.push({k:kk, lines:r.lines, S:r.S});
     if (kk===kMain){ mainLines=r.lines; mainS=r.S; }
     if (r.S.behind==='on') behind=true;
@@ -1294,9 +1378,10 @@ E.render = (t, opts={}) => {
   if (pR){ kBack.forEach(drawK);
     // oblast titulků za postavou (jen tam se dopočítá přesný okraj vlasů)
     let clip=null; const flat=E.lastAll.every(a=>!kBack.includes(a.k) || (!a.S.tilt && !a.S.tiltX && !a.S.rot));   // u nakloněného textu celá postava (oblast by neseděla)
-    if (flat) for (const a of E.lastAll) if (kBack.includes(a.k)) for (const L of a.lines){ const pad=L.px*0.6, b=[L.x0-pad, L.y-L.px*0.75-pad, L.x0+L.total+pad, L.y+L.px*0.75+pad]; clip=clip?[Math.min(clip[0],b[0]),Math.min(clip[1],b[1]),Math.max(clip[2],b[2]),Math.max(clip[3],b[3])]:b; }
+    const backT=E.lastTexts.filter(a=>kBack.includes(a.T)); const flat2=flat && backT.every(a=>!a.S.tilt && !a.S.tiltX && !a.S.rot);
+    if (flat2) for (const a of [...E.lastAll.filter(a=>kBack.includes(a.k)),...backT]) for (const L of a.lines){ const pad=L.px*0.6, b=[L.x0-pad, L.y-L.px*0.75-pad, L.x0+L.total+pad, L.y+L.px*0.75+pad]; clip=clip?[Math.min(clip[0],b[0]),Math.min(clip[1],b[1]),Math.max(clip[2],b[2]),Math.max(clip[3],b[3])]:b; }
     PERSON.compose(ctx,cv.width,cv.height,t,pbase,pXf,{clip}); kFront.forEach(drawK); }
-  else ks.forEach(drawK);
+  else all.forEach(drawK);
   if (headOn && hR){ ctx.save(); ctx.setTransform(1,0,0,1,0,0); const x=hcap.getContext('2d'); x.clearRect(0,0,cv.width,cv.height); if (!E.G.reMode) x.drawImage(cv,0,0); ctx.restore(); HEAD.compose(ctx,cv.width,cv.height,t,hbase,hcap,E.vxfAt(t),{words:wbox}); }
   E.lastLines=mainLines;
   // text za postavou: přes titulky se znovu nakreslí jen postava z videa
@@ -1496,7 +1581,7 @@ E.sfxEvents = () => {
   const ev=[], G=E.G;
   if (G.sfxAll===false) return ev;   // hlavní vypínač všech zvukových efektů
   // SHINE: zvuk ve chvíli, kdy lesk přejede (běžné titulky, 3D mix, zvýrazněné objekty)
-  const sh=G.shineSnd?E.bank['lib:'+G.shineSnd]:null,   // shine bez zvuku, dokud si ho uživatel nevybere
+  const sh=null,   // shine a 3D mix jsou vždy bez zvuku (zvuky se dávají jen jako viditelné stopy na timeline)
    sv=(G.shineSfxVol??8)/100;   // zvuk shine z knihovny (vybírá se v SFX)
   if (sh && G.sfxShineOn!==false && sv>0){
     const at=t=>ev.push({t:t-sh.peak, type:'custom', buf:sh.buf, vol:sv, kind:'shine'});
@@ -1508,11 +1593,11 @@ E.sfxEvents = () => {
     for (const o of E.objs||[]){ if (!o.shine || o.shSfx===false) continue; if (window.OBJ && OBJ.shineWin) OBJ.shineWin(o); if (o.shS!=null) at(o.shS+0.05); }
   }
   // 3D mix: jemný mini swoosh při každém slově (slovo se objeví 0,08 s před svým časem – i posuny)
-  const sw=G.moveSnd?E.bank['lib:'+G.moveSnd]:null, mv=(G.moveSfxVol??30)/100;   // 3D swooshe bez zvuku, dokud si ho uživatel nevybere
+  const sw=null, mv=(G.moveSfxVol??30)/100;   // 3D swooshe bez zvuku, dokud si ho uživatel nevybere
   if (sw && G.mix3d && E.mixPlan && G.sfxMoveOn!==false && mv>0){ let plan=null; try{ plan=E.mixPlan(); }catch(e){}
     if (plan) for (const L of plan.lines) for (const i of L.ids){ const w=E.words[i]; if (w) ev.push({t:w.s-0.08-sw.peak, type:'custom', buf:sw.buf, vol:mv, kind:'move'}); } }
   if (G.sfxTrOn!==false) for (const m of E.fxMarks||[]){ if (m.sfx!==true) continue; const b=E.bank[m.snd||'lib:whoosh']; if (b) ev.push({t:m.t+0.02-b.peak, type:'custom', buf:b.buf, vol:(G.trSfxVol??30)/100*((m.vol??100)/100), kind:'fxmark'}); }
-  if (G.sfxTrOn!==false && E.clips && E.clips.length>1){ const L=E.clipList(), st=E.clipStarts(), tv=(E.G.trSfxVol??80)/100;
+  if (false){ const L=E.clipList(), st=E.clipStarts(), tv=(E.G.trSfxVol??80)/100;   // schované zvuky přechodů zrušené – zvuk přechodu je normální stopa na timeline
     if (tv>0) for (let k=1;k<L.length;k++){ const c=L[k], tr=c.tr||'none'; if (tr==='none' || c.trSfx===false) continue;
       const pick=c.trSnd&&c.trSnd!=='auto'?c.trSnd:null; if (pick==='none') continue;
       const cu=(pick?E.bank[pick]:null) || E.trCustom[tr];   // jen vybraný zvuk nebo vlastní nahraný – ve výchozím stavu přechod bez zvuku

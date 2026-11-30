@@ -29,7 +29,7 @@
       <div class="eyebrow"><i></i>Titulky do reels</div>
       <h1 class="hero-t">Nahraj video.<br><em>Titulky</em> jsou hotové.</h1>
       <p class="hero-s">AI přepíše řeč, appka z ní udělá titulky ve stylu EFEKTIVE a ty si je doladíš a uložíš.</p>
-      <label class="btn primary big" id="modeVideo"><span class="plus"><svg class="ic"><use href="#i-plus"/></svg></span> Nové video<input type="file" id="fileIn" accept="video/*" hidden></label>
+      <label class="btn primary big" id="modeVideo"><span class="plus"><svg class="ic"><use href="#i-plus"/></svg></span> Nové video<input type="file" id="fileIn" accept="video/quicktime,video/mp4,video/x-m4v,video/hevc,.mov,.mp4,.m4v,video/*" hidden></label>
       <p class="hero-tip">Tip: natoč video v aplikaci Fotoaparát (ideálně 4K) a pak ho tu vyber z Fotek. Volba „Pořídit video“ v nabídce iPhonu ukládá video ve snížené kvalitě.</p>
       <img class="mascot" id="mascot" alt="Maskot EFEKTIVE" hidden>
     </div>
@@ -161,16 +161,19 @@
       <button class="ico" id="redoBtn" title="Znovu"><svg class="ic"><use href="#i-redo"/></svg></button>
     </div>
     <div class="ctrl-r">
-      <button class="ico" id="layersBtn" title="Vrstvy"><svg class="ic"><use href="#i-layers"/></svg></button>
+      <button class="ico" id="tlMaxBtn" title="Velká timeline (lupa)"><svg class="ic"><use href="#i-search"/></svg></button>
       <button class="ico" id="kfTop" title="Klíčový bod (přidat / smazat)"><svg class="ic"><use href="#i-kf"/></svg></button>
+      <button class="ico" id="splitTop" title="Rozstřihnout vybrané v místě hlavy"><svg class="ic"><use href="#i-scissors"/></svg></button>
       <button class="ico" id="delBtn" title="Smazat vybrané"><svg class="ic"><use href="#i-trash"/></svg></button>
       <button class="ico" id="fsBtn" title="Velký náhled"><svg class="ic"><use href="#i-maximize"/></svg></button>
+      <button class="ico" id="layersBtn" title="Vrstvy"><svg class="ic"><use href="#i-layers"/></svg></button>
     </div>
   </div>
   <div class="tl" id="tl">
     <div class="tl-scroll" id="tlScroll">
       <div class="tl-in" id="tlIn">
         <div class="tr tr-v" id="trV"></div>
+        <div class="tr tr-va" id="trVA"></div>
         <div class="tr tr-c" id="trC"></div>
         <div class="tr tr-c tr-c2" id="trC2"></div>
         <div class="tr tr-z" id="trZ"></div>
@@ -182,6 +185,7 @@
     <div class="tl-head"></div>
     <button class="tl-add" id="clipAdd" title="Vložit klip na místo hlavy"><svg class="ic"><use href="#i-plus"/></svg></button>
     <div class="tl-tools">
+      <button id="txtQuick" class="chipbtn"><svg class="ic grad"><use href="#i-type"/></svg> + Text</button>
       <button id="colorBtn" class="chipbtn"><svg class="ic grad"><use href="#i-palette"/></svg> Barvy</button>
       <button id="objBtn" class="chipbtn"><svg class="ic grad"><use href="#i-sparkles"/></svg> Objekt</button>
       <button id="trkBtn" class="chipbtn"><svg class="ic grad"><use href="#i-target"/></svg> Tracking</button>
@@ -198,6 +202,7 @@
   <div class="panel" id="panel"></div>
   <nav class="bnav" id="bnav">
     <button data-p="captions" class="on"><svg class="ic"><use href="#i-type"/></svg>Titulky</button>
+    <button data-p="text" id="navText"><svg class="ic"><use href="#i-type"/></svg>Text</button>
     <button data-p="templates"><svg class="ic"><use href="#i-grid"/></svg>Šablony</button>
     <button data-p="style"><svg class="ic"><use href="#i-palette"/></svg>Styl</button>
     <button data-p="motion"><svg class="ic"><use href="#i-sparkles"/></svg>Pohyb</button>
@@ -245,7 +250,7 @@
   <details class="exmore" id="exMore" open><summary>Nastavení exportu</summary>
   <div class="seg" id="exMode"><div data-v="full" class="on">Celé video</div><div data-v="captions">Jen titulky (průhledné)</div></div>
   <div class="row"><span>Rozlišení</span><select id="exRes" class="sel"></select></div>
-  <div class="row"><span>Snímková frekvence</span><select id="exFps" class="sel"><option value="s60" selected>60 fps – plynulé titulky, video 30 (doporučeno)</option><option value="60">60 fps – vše (nejpomalejší)</option><option value="50">50 fps</option><option value="30">30 fps (nejrychlejší)</option><option value="25">25 fps</option><option value="24">24 fps</option></select></div>
+  <div class="row"><span>Snímková frekvence</span><select id="exFps" class="sel"><option value="s60" selected>60 fps – plynulé titulky, video jako originál (doporučeno)</option><option value="60">60 fps – vše (nejpomalejší)</option><option value="50">50 fps</option><option value="30">30 fps (nejrychlejší)</option><option value="25">25 fps</option><option value="24">24 fps</option></select></div>
   <div class="row"><span>Kvalita souboru (datový tok)</span><select id="exBr" class="sel"><option value="0.06">Nízká – nejmenší soubor</option><option value="0.12" selected>Doporučená</option><option value="0.18">Střední</option><option value="0.26">Vysoká – největší soubor</option></select></div>
   </details>
   <div class="wmnote" id="wmNote"><div><b>Vodoznak EFEKTIVE</b><small>Vypnout ho jde jen s PRO.</small></div><input type="checkbox" id="wmToggle" class="sw" checked></div>
@@ -290,9 +295,9 @@
 
 <div class="toast" id="toast"></div>
 <video id="vid" playsinline webkit-playsinline preload="auto" class="srcvid"></video>
-<input type="file" id="ovIn" accept="image/*,video/*" hidden>
+<input type="file" id="ovIn" accept="image/*,video/quicktime,video/mp4,video/x-m4v,video/hevc,.mov,.mp4,.m4v,video/*" hidden>
 <input type="file" id="ovFullIn" accept="video/*" hidden>
-<input type="file" id="clipIn" accept="video/*" hidden>
+<input type="file" id="clipIn" accept="video/quicktime,video/mp4,video/x-m4v,video/hevc,.mov,.mp4,.m4v,video/*" hidden>
 <input type="file" id="audIn" accept="audio/*,.mp3,.m4a,.wav,.aac" hidden>
 
 <script>/* slovník jen pro zvolený jazyk (stejné pravidlo jako v i18n.js) */(function(){var R=['cs','en','sk','pl','de'],s=null;try{s=localStorage.getItem('efk_ui')}catch(e){}var d=((navigator.languages&&navigator.languages[0])||navigator.language||'en').toLowerCase().slice(0,2);var l=R.indexOf(s)>=0?s:(R.indexOf(d)>=0?d:'en');if(l!=='cs')document.write('<script src="i18n/'+l+'.js"><\/script>');if(l!=='cs'&&l!=='en')document.write('<script src="i18n/radce-'+l+'.js"><\/script>')})()</script>
