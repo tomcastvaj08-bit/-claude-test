@@ -1273,5 +1273,6 @@ window.I18N_DICT.sk={
 "Saira Expanded (široké, hranaté)": "Saira Expanded (široké, hranaté)",
 "Zvuk přechodu je na zvukové stopě – vrchol přesně na střihu": "Zvuk prechodu je na zvukovej stope – vrchol presne na strihu",
 "Hotovo za # s": "Hotovo za # s",
-"Začátek": "Začiatok"
+"Začátek": "Začiatok",
+"Titulek bude za člověkem (postava zakryje písmo).": "Titulok bude za človekom (postava zakryje písmo)."
 };

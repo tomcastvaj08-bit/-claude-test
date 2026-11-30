@@ -1273,5 +1273,6 @@ window.I18N_DICT.de={
 "Saira Expanded (široké, hranaté)": "Saira Expanded (breit, kantig)",
 "Zvuk přechodu je na zvukové stopě – vrchol přesně na střihu": "Der Übergangssound ist auf der Tonspur – Höhepunkt genau am Schnitt",
 "Hotovo za # s": "Fertig in # s",
-"Začátek": "Anfang"
+"Začátek": "Anfang",
+"Titulek bude za člověkem (postava zakryje písmo).": "Der Untertitel liegt hinter der Person (sie verdeckt die Schrift)."
 };

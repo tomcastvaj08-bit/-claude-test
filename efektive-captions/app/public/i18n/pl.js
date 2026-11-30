@@ -1273,5 +1273,6 @@ window.I18N_DICT.pl={
 "Saira Expanded (široké, hranaté)": "Saira Expanded (szerokie, kanciaste)",
 "Zvuk přechodu je na zvukové stopě – vrchol přesně na střihu": "Dźwięk przejścia jest na ścieżce dźwiękowej – szczyt dokładnie na cięciu",
 "Hotovo za # s": "Gotowe w # s",
-"Začátek": "Początek"
+"Začátek": "Początek",
+"Titulek bude za člověkem (postava zakryje písmo).": "Napis będzie za osobą (postać zasłoni tekst)."
 };

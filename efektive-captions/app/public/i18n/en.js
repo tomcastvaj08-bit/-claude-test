@@ -1274,5 +1274,6 @@ window.I18N_DICT.en={
 "Saira Expanded (široké, hranaté)": "Saira Expanded (wide, squared)",
 "Zvuk přechodu je na zvukové stopě – vrchol přesně na střihu": "Transition sound is on the audio track – peak exactly on the cut",
 "Hotovo za # s": "Done in # s",
-"Začátek": "Start"
+"Začátek": "Start",
+"Titulek bude za člověkem (postava zakryje písmo).": "The caption will be behind the person (the person covers the text)."
 };
