@@ -276,3 +276,7 @@ Změny proměnných ve Vercelu se projeví až po novém nasazení (Redeploy).
 - Obě větve jsou teď sloučené v `claude/efektive-app` (bez konfliktů, commit b90bc0c).
 - **Od teď pracovat a nasazovat jen z `claude/efektive-app`.**
 - Nové texty z 25.–29. 11. (soft glow, textové vrstvy, zvuk videa, hlášky) ještě nemají překlad do en/sk/pl/de.
+- **Nasazeno 30. 11. 19:51 (Praha)**: spojená verze, build `20261130195124`, nasazení `dpl_GHbjJbiMTPU8uQKNvUTScebofPut`.
+  - Před nasazením ověřeno: všech 64 souborů na webu odpovídalo commitu aaeb8cd a spojená verze ho celý obsahuje.
+  - Po nasazení ověřeno: jazyky cs/en/sk/pl/de, podpora, editor bez chyb, Styl 26 v nabídce.
+  - Návrat na verzi druhého chatu: `dpl_53u1W1xC4idEdpQzNL7bV9CrQGty` → „Promote to Production“.
