@@ -100,7 +100,7 @@ async function encodeAAC(audio, ac){
 let mrCtx=null;
 X.prepareAudio = () => { try{ if (!window.MediaRecorder) return; const AC=window.AudioContext||window.webkitAudioContext; if (!AC) return; if (!mrCtx) mrCtx=new AC(); if (mrCtx.state==='suspended') mrCtx.resume(); }catch(e){ console.warn('AudioContext',e); } };   // volat přímo při klepnutí (iPhone)
 X.recordAAC = async (buf, onP, allowAny) => {
-  const no=m=>{ console.warn('Nahrání zvuku nejde: '+m); return null; };
+  const no=m=>{ console.warn('Nahrání zvuku nejde: '+m); X.lastAudioErr=m; return null; };
   if (!window.MediaRecorder || !MediaRecorder.isTypeSupported('audio/mp4')) return no('nahrávání audio/mp4 nepodporováno');
   if (!mrCtx) X.prepareAudio(); const ctx=mrCtx; if (!ctx) return no('AudioContext');
   try{ if (ctx.state!=='running') await ctx.resume(); }catch(e){} if (ctx.state!=='running') return no('AudioContext neběží ('+ctx.state+')');
@@ -175,6 +175,16 @@ async function pickAudioCodec(ch,rate){
     try{ const s=await AudioEncoder.isConfigSupported(cfg); if (s.supported) return {cfg,mux:c.mux}; }catch(e){}
   }
   return null;
+}
+// zvuk jednoho overlaye do videa bez překódování: rámce AAC ze souboru overlaye se položí na jeho čas (overlay se opakuje dokola)
+async function ovPassthrough(a, dur){
+  const tr=await rawAudioTrack(a.blob); if (!tr || !tr.samples || !tr.samples.length) return null;
+  const S=tr.samples, D=S[S.length-1].ts-tr.skip+S[S.length-1].dur; if (!(D>0.05)) return null;
+  const end=Math.min(a.e,dur), off=a.off||0, out=[];
+  for (let k=0; a.s+k*D-off<end && k<1000; k++) for (const x of S){ const src=x.ts-tr.skip; if (k===0 && src<off-1e-3) continue;
+    const t=a.s+(src-off)+k*D; if (t<a.s-1e-3) continue; if (t>=end) break; out.push({...x, ts:t}); }
+  if (!out.length) return null;
+  return {codec:tr.codec, rate:tr.rate, ch:tr.ch, dsi:tr.dsi, samples:out, skip:0, mixed:true};
 }
 // ---------- KONTROLA HOTOVÉHO VIDEA ----------
 // Po exportu se video samo zkontroluje přímo v telefonu: má zvuk (AAC), správnou délku a obraz se nezasekne
@@ -266,6 +276,8 @@ X.exportVideo = async (opts) => {
     const getRaw=async()=>{ try{ return window.rawAudioTrack?await rawAudioTrack(opts.file):null; }catch(e){ console.warn('Původní zvuk nejde převzít',e); return null; } };
     const fxOnly=E.sfxEvents().some(ev=>ev.t<dur);   // zvukové efekty i u ztlumeného videa
     const ovSnd=!!(opts.ovAudio&&opts.ovAudio.length);   // zvuk overlaye se exportuje i u ztlumeného videa
+    const allMuted=!!(E.clips&&E.clips.length&&E.clips.every(c=>c.mute||c.a));
+    X.lastAudioErr='';
     if (sfxOn && (!opts.mute || music || fxOnly || ovSnd)){
       // 1) smíchat a zakódovat přímo (rychlé) – jen když to telefon prokazatelně umí
       if (!opts.safe && window.AudioEncoder){ try{ if (await X.aacProbe()){ audio=await X.buildAudio(opts.file, dur, opts.mute, opts.ovAudio, opts.blobs); ac=await pickAudioCodec(audio.numberOfChannels,audio.sampleRate); } }catch(e){ console.warn('Míchání zvuku nejde',e); ac=null; } }
@@ -274,10 +286,11 @@ X.exportVideo = async (opts) => {
           const rec=await X.recordAAC(audio, p=>onP(0,`Míchám zvuk (hlas, hudba, efekty)… ${Math.round(p*100)} %`), X._recAny); if (rec){ raw=rec; raw.mixed=true; } }
         catch(e){ console.warn('Nahrání smíchaného zvuku nejde',e); } audio=null; }
     }
-    const allMuted=!!(E.clips&&E.clips.length&&E.clips.every(c=>c.mute||c.a));
+    // zvuk videa vypnutý a míchání v telefonu nejde → zvuk overlaye se převezme přímo ze souboru (bez překódování, jde vždycky)
+    if (!raw && !ac && (opts.mute||allMuted) && ovSnd){ try{ raw=await ovPassthrough(opts.ovAudio[0], dur); if (raw && (opts.ovAudio.length>1 || music || fxOnly)) audioNote='do videa šel jen zvuk prvního overlaye (ostatní zvuky se v tomhle telefonu nepodařilo smíchat)'; }catch(e){ console.warn('zvuk overlaye napřímo',e); } }
     if (!raw && !ac && !opts.mute && !allMuted) raw=await getRaw();   // nouzově aspoň původní zvuk videa (ne když je klip ztlumený – to by do videa vrátilo vypnutý zvuk)
     if (raw && !raw.mixed && sfxOn) audioNote=partMute?'ztlumení jednotlivých klipů se nepodařilo použít (zvuk je celý původní)':'zvukové efekty, hudbu a zvuk vložených klipů se nepodařilo přimíchat';
-    if (!raw && !ac && (!opts.mute || music || ovSnd)) audioNote='zvuk se nepodařilo přidat';
+    if (!raw && !ac && (!opts.mute || music || ovSnd)) audioNote='zvuk se nepodařilo přidat'+(X.lastAudioErr?' ('+X.lastAudioErr+')':'');
     const target=new Mp4Muxer.ArrayBufferTarget();
     const muxer=new Mp4Muxer.Muxer({ target, fastStart:'in-memory', firstTimestampBehavior:'offset',
       video:{codec:vc.mux,width:w,height:h,frameRate:fps},
