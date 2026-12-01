@@ -39,7 +39,7 @@ X.buildAudio = async (file, duration, mute, ovAudio, blobs) => {
     else { const s=off.createBufferSource(); s.buffer=decoded; s.connect(off.destination); s.start(0); }
   }
   // zvuk video overlayů (opakuje se dokola jako obraz overlaye)
-  for (const a of (ovAudio||[])){ try{ const b=await off.decodeAudioData(await a.blob.arrayBuffer()); const s=off.createBufferSource(); s.buffer=b; s.loop=true; s.connect(off.destination); s.start(Math.max(0,a.s), b.duration>0?((a.off||0)%b.duration):0); s.stop(Math.min(duration,a.e)); }catch(e){ console.warn('Zvuk overlaye nejde přidat',e); } }
+  for (const a of (ovAudio||[])){ try{ const b=await decodeVideoAudio(a.blob);   /* iPhone: MOV/HEVC přímo dekódovat nejde → stejná cesta jako hlavní video */ const s=off.createBufferSource(); s.buffer=b; s.loop=true; s.connect(off.destination); s.start(Math.max(0,a.s), b.duration>0?((a.off||0)%b.duration):0); s.stop(Math.min(duration,a.e)); }catch(e){ console.warn('Zvuk overlaye nejde přidat',e); } }
   // vložené klipy (vlastní zvuk) a zvukové stopy (hudba ze zařízení)
   const dec={}; const get=async id=>{ if (dec[id]!==undefined) return dec[id]; dec[id]=null; const b=blobs&&blobs[id]; if (b){ try{ dec[id]=await decodeVideoAudio(b); }catch(e){ console.warn('Zvuk souboru nejde přidat',id,e); } } return dec[id]; };
   if (!mute && E.clips){ let o=0; for (const c of E.clips){ const d=E.clipDur(c); if (c.a && !c.mute && E.clipSp(c)===1){ const b=await get(c.a); if (b){ const g=off.createGain(); g.gain.value=(c.vol??100)/100; g.connect(off.destination); const s=off.createBufferSource(); s.buffer=b; s.connect(g); s.start(o, c.s, Math.min(d, Math.max(0.01,b.duration-c.s))); } } o+=d; } }
@@ -193,8 +193,8 @@ X.audioLevel = async file => {
 X.verify = async (blob, o) => {
   const out={ok:true, issues:[]};
   // 0) zvuk je opravdu slyšet (ne jen že je v souboru stopa)
-  if (o.wantAudio){ const a=await X.audioLevel(blob), sl=o.file?await X.audioLevel(o.file):null; out.audioLevel=a;
-    const srcLoud=!sl || !sl.has || sl.rms>0.002;   // originál má slyšitelný zvuk
+  if (o.wantAudio){ const a=await X.audioLevel(blob), sl=(o.file && o.cmpSrc!==false)?await X.audioLevel(o.file):null; out.audioLevel=a;
+    const srcLoud=o.cmpSrc===false ? false : (!sl || !sl.has || sl.rms>0.002);   // ztlumené video: tichý výsledek může být v pořádku (hraje jen overlay / efekty)   // originál má slyšitelný zvuk
     if (!a.has || a.bad || (srcLoud && !(a.rms>0.001))){ out.ok=false; out.audio=false; out.issues.push(!a.has?'chybí zvuk':a.bad?'zvuk nejde přehrát':'zvuk je tichý'); } }
   // 1) stopy v souboru
   try{ const buf=await blob.arrayBuffer(); buf.fileStart=0; const mp4=MP4Box.createFile(); let info=null; mp4.onReady=i=>{ info=i; }; mp4.onError=()=>{}; mp4.appendBuffer(buf); mp4.flush();
@@ -274,7 +274,8 @@ X.exportVideo = async (opts) => {
           const rec=await X.recordAAC(audio, p=>onP(0,`Míchám zvuk (hlas, hudba, efekty)… ${Math.round(p*100)} %`), X._recAny); if (rec){ raw=rec; raw.mixed=true; } }
         catch(e){ console.warn('Nahrání smíchaného zvuku nejde',e); } audio=null; }
     }
-    if (!raw && !ac && !opts.mute) raw=await getRaw();   // nouzově aspoň původní zvuk videa
+    const allMuted=!!(E.clips&&E.clips.length&&E.clips.every(c=>c.mute||c.a));
+    if (!raw && !ac && !opts.mute && !allMuted) raw=await getRaw();   // nouzově aspoň původní zvuk videa (ne když je klip ztlumený – to by do videa vrátilo vypnutý zvuk)
     if (raw && !raw.mixed && sfxOn) audioNote=partMute?'ztlumení jednotlivých klipů se nepodařilo použít (zvuk je celý původní)':'zvukové efekty, hudbu a zvuk vložených klipů se nepodařilo přimíchat';
     if (!raw && !ac && (!opts.mute || music || ovSnd)) audioNote='zvuk se nepodařilo přidat';
     const target=new Mp4Muxer.ArrayBufferTarget();

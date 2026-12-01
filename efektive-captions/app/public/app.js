@@ -2922,9 +2922,14 @@ async function runExport(){
       // kontrola hotového videa přímo v telefonu (zvuk, délka, nezaseknutý obraz); když něco nesedí, export znovu bezpečnějším způsobem
       if (mode!=='captions' && EXP.verify){
         onP(0.99,'Kontroluji hotové video…');
-        const ck={dur:res.dur, wantAudio:!o.mute || (E.audios||[]).some(a=>(a.vol??100)>0), file:videoFile, src:videoURL, o2s:t=>E.clips&&E.clips.length?E.out2src(t):t};
+        // zvuk se čeká, jen když má ve videu něco hrát; s hlasitostí originálu se porovnává, jen když je zvuk videa celý zapnutý
+        const mainAll=!o.mute && !(E.clips&&E.clips.some(c=>c.mute)), extra=(E.audios||[]).some(a=>(a.vol??100)>0) || (o.ovAudio&&o.ovAudio.length>0) || E.sfxEvents().some(ev=>ev.t<res.dur);
+        const ck={dur:res.dur, wantAudio:mainAll || extra, cmpSrc:mainAll, file:videoFile, src:videoURL, o2s:t=>E.clips&&E.clips.length?E.out2src(t):t};
         let vr=await EXP.verify(res.blob, ck);
-        if (!vr.ok && !exCancel.v){ console.warn('Kontrola exportu:',vr.issues);
+        // chyba jen ve zvuku: znovu exportovat celé video nepomůže (a trvá dlouho) → nechat video a napsat, co se zvukem je
+        const imgBad=vr.issues.some(x=>!/zvuk/.test(x));
+        if (!vr.ok && !imgBad){ console.warn('Kontrola exportu (zvuk):',vr.issues); res.audioNote=(res.audioNote?res.audioNote+'; ':'')+'kontrola zvuku: '+vr.issues.join(', '); }
+        if (!vr.ok && imgBad && !exCancel.v){ console.warn('Kontrola exportu:',vr.issues);
           // 2. pokus: bezpečné nastavení kódování (30 fps, původní zvuk), pořád rychlé čtení snímků
           onP(0,'Video mělo chybu ('+vr.issues.join(', ')+') – exportuji znovu bezpečnějším způsobem…');
           let r2=await EXP.exportVideo({...o, safe:true, videoFps:0}), vr2=await EXP.verify(r2.blob, {...ck, dur:r2.dur});
