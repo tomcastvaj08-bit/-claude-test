@@ -280,3 +280,9 @@ Změny proměnných ve Vercelu se projeví až po novém nasazení (Redeploy).
   - Před nasazením ověřeno: všech 64 souborů na webu odpovídalo commitu aaeb8cd a spojená verze ho celý obsahuje.
   - Po nasazení ověřeno: jazyky cs/en/sk/pl/de, podpora, editor bez chyb, Styl 26 v nabídce.
   - Návrat na verzi druhého chatu: `dpl_53u1W1xC4idEdpQzNL7bV9CrQGty` → „Promote to Production“.
+
+**1. 12. 2026 – oprava exportu**
+- Export se opakoval dokola: kontrola zvuku brala ztlumený klip jako chybu. Teď se kvůli zvuku nic neopakuje (jen poznámka); znovu se exportuje jen při chybě obrazu.
+- Zvuk overlaye v exportu jde přes `decodeVideoAudio` (MOV/HEVC z iPhonu). Ztlumený klip se nevrací do videa jako záložní „původní zvuk“.
+- Headless Chromium neumí AAC kodér, takže smíchaný zvuk tu otestovat nejde; na iPhonu ověřit ručně.
+- **Nasazeno 1. 12. 08:40**: build `20261201084018`, `dpl_3GVmUn14ejVYA6pvX4kaoCvAYE8W`. Obsahuje i překlady nových textů. Návrat: `dpl_GHbjJbiMTPU8uQKNvUTScebofPut`.
