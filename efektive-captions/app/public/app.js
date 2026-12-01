@@ -52,7 +52,8 @@ function mzHide(){ const p=$('mzPeek'); if (p){ p.classList.add('out'); setTimeo
 function mzBubble(m){ let b=$('mzBub'); if (!b){ b=document.createElement('div'); b.id='mzBub'; b.className='mzbub'; b.setAttribute('data-notr',''); b.innerHTML='<button class="mzx" aria-label="Zavřít">✕</button><div class="mzt"></div>'; document.body.appendChild(b);
     b.querySelector('.mzx').onclick=()=>{ b.classList.remove('on'); mzHide(); }; }
   b.querySelector('.mzt').textContent=m; b.classList.add('on'); clearTimeout(mzBubble._t); mzBubble._t=setTimeout(()=>{ b.classList.remove('on'); mzHide(); },Math.max(6000,String(m).length*70)); }
-function toast(m,ms){ mzPeek(m); }
+// běžné hlášky: jen krátký text dole (maskot vykoukne jen u důležitých upozornění – málo snímků ve videu)
+function toast(m,ms){ const t=$('toast'); if (!t) return; t.innerHTML='<span class="tmsg"></span>'; t.querySelector('.tmsg').textContent=m; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),ms||Math.min(6000,2200+String(m).length*35)); }
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id)); }
 function fmt(t){ t=Math.max(0,t||0); const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+String(s).padStart(2,'0'); }
 function busy(title,sub,p){ $('busyT').textContent=title; $('busyS').textContent=sub||''; $('busyBar').style.width=(p*100)+'%'; $('busyP').textContent=Math.round(p*100)+' %'; }
