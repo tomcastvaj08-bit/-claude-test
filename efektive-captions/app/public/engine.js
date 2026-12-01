@@ -146,7 +146,7 @@ E.FONTS = [
   [ST('Snell Roundhand','"Pinyon Script", "Dancing Script", cursive'),700,'Snell Roundhand'],['"Pinyon Script"',400,'Pinyon Script (jako Snell, s háčky)'],
   ['"Playfair Display"',700,'Playfair'],['"Playfair Display"',900,'Playfair Black'],['"Playfair Display"',900,'Playfair Black Italic',true],
   ['"Russo One"',400,'Russo One (hranaté, oblé rohy)'],['"Archivo Expanded"',900,'Archivo Expanded Black (široké, tučné)'],['"Archivo SemiExpanded"',900,'Archivo SemiExpanded Black'],['"Saira Expanded"',900,'Saira Expanded Black (široké, hranaté)'],['"Saira Expanded"',800,'Saira Expanded (široké, hranaté)'],['"Saira"',900,'Saira Black'],['"Saira"',700,'Saira Bold'],
-  ['"Unbounded"',900,'Unbounded Black (EROFEST)'],['"Unbounded"',700,'Unbounded Bold'],['"Unbounded"',500,'Unbounded Medium'],
+  ['"Unbounded"',900,'Unbounded Black (EROFEST)'],['"Unbounded"',700,'Unbounded Bold'],['"Unbounded"',600,'Unbounded SemiBold'],['"Unbounded"',500,'Unbounded Medium'],
   ['"Space Grotesk"',700,'Space Grotesk Bold'],['"Space Grotesk"',500,'Space Grotesk Medium (EROFEST)'],['"Space Grotesk"',400,'Space Grotesk Regular'],
   ['"Anton"',400,'Anton'],['"Bebas Neue"',400,'Bebas Neue'],['"Oswald"',700,'Oswald'],['"Nunito"',900,'Nunito Black'],
 ];
@@ -241,6 +241,14 @@ E.TEMPLATES = {
     glow:0,shadowSize:18,shadowA:45,shadowDist:2,cShadow:'#000000',extrude:0,negativ:false,gloss:'off',caseMain:'upper',caseSec:'upper',capMain3:false,
     anim:'blur',enter:'none',enterBy:'line',fadeOut:true,exitScale:null,exitDur:0.2,fxShine:false,fxFlicker:false,fxWiggle:false,wiggle:0},
     pv:'<span style="font-family:Montserrat;font-weight:300;color:#fff;letter-spacing:.02em">ZAČNĚTE MĚ</span><br><b style="font-family:Montserrat;font-weight:700;color:#fff">SLEDOVAT</b>'};
+  // Styl 28 (podle reelu „jak nikdy nezačínat telefonát“): malý bílý široký text (Unbounded, těsně u sebe), 2–3 slova;
+  // zvýrazněné slovo (klepnutím) velké kurzívou Playfair, střídá tyrkys / oranžová / tyrkys / červená, se září
+  T.telefonat={cat:'trending', name:'', set:{...common, fontMain:'"Unbounded"',wMain:600,fontEm:'"Playfair Display"',wEm:400,mainItalic:false,emItalic:true,
+    size:52,emScale:185,cond:100,track:-8,trackEm:-3,gap:58,wordGap:70,layout:'center',maxLines:2,mainLine:'word',minMainWords:4,wpp:3,split:'words',rowMax:61,posX:50,posY:52,
+    tilt:0,tiltX:0,tiltAlt:false,kinetic:0,rot:0,cText:'#ffffff',cText2:'#ffffff',textGrad:false,grad:false,c1:'#34d8e2',c2:'#ff7a2b',c3:'#34d8e2',c4:'#ff2b1c',altOn:true,
+    glow:45,glowMode:'always',shadowSize:16,shadowA:55,shadowDist:2,cShadow:'#000000',extrude:0,negativ:false,gloss:'off',caseMain:'none',caseSec:'none',capMain3:false,
+    anim:'fade',enter:'none',enterBy:'word',wordLead:0.02,wordFade:0.06,fadeOut:false,exitScale:null,exitDur:0.001,fxShine:false,fxFlicker:false,fxWiggle:false,wiggle:0},
+    pv:'<span style="font-family:Unbounded;font-weight:600;color:#fff;letter-spacing:-.08em;font-size:.8em">jak nikdy</span><br><b style="font-family:\'Playfair Display\';font-style:italic;font-weight:400;color:#34d8e2;text-shadow:0 0 8px rgba(52,216,226,.7);font-size:1.3em">telefonát</b>'};
   E.TEMPLATES=T;
   // názvy podle pořadí v nabídce: Styl 1, Styl 2, … (bez jmen klientů)
   let n=0; for (const t of Object.values(E.TEMPLATES)) t.name='Styl '+(++n);
