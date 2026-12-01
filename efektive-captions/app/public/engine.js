@@ -129,7 +129,7 @@ E.FONTS = [
   ['"Inter Tight"',700,'Inter Tight Bold'],['"Inter Tight"',700,'Inter Tight Bold Italic',true],
   ['"Inter Tight"',300,'Inter Tight Light'],['"Inter Tight"',300,'Inter Tight Light Italic',true],['"Inter Tight"',500,'Inter Tight Medium'],
   ['"Inter"',900,'Inter Black'],['"Inter"',700,'Inter Bold'],['"Inter"',300,'Inter Light'],['"Inter"',400,'Inter Regular'],
-  ['"Montserrat"',900,'Montserrat Black'],['"Montserrat"',900,'Montserrat Black Italic',true],['"Montserrat"',400,'Montserrat Regular'],
+  ['"Montserrat"',900,'Montserrat Black'],['"Montserrat"',900,'Montserrat Black Italic',true],['"Montserrat"',400,'Montserrat Regular'],['"Montserrat"',700,'Montserrat Bold'],['"Montserrat"',300,'Montserrat Light'],
   ['"Poppins"',900,'Poppins Black'],['"Poppins"',700,'Poppins Bold'],['"Poppins"',900,'Poppins Black Italic',true],['"Poppins"',600,'Poppins SemiBold'],['"Poppins"',300,'Poppins Light'],
   ['"Roboto"',900,'Roboto Black'],['"Rubik"',900,'Rubik Black'],
   [ST('Avenir Next','"Nunito", "Inter"'),700,'Avenir Next Bold'],[ST('Avenir Next','"Nunito", "Inter"'),900,'Avenir Next Heavy'],[ST('Avenir Next','"Nunito", "Inter"'),500,'Avenir Next Medium'],[ST('Avenir Next','"Nunito", "Inter"'),400,'Avenir Next Regular'],
@@ -234,6 +234,13 @@ E.TEMPLATES = {
     track:-2,trackEm:-3,emScale:128,gap:74,rowDy3:-10,cText:'#ffffff',cText2:'#d4d4d4',...col('#FF4757','#E31513','#f22a37'),gradHold:0.3,
     gloss:'gloss',glossAmt:70,glossOn:'main',softMain:28,softSec:28,negativ:false,extrude:0,extrudeStyle:'light',tilt:0,tiltAlt:false,tiltX:0},
     pv:'<span style="font-family:\'Space Grotesk\';font-weight:500;color:#e8e8e8">začněte mě</span><br><b style="font-family:Unbounded;font-weight:900;background:linear-gradient(#FF4757,#E31513);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 5px rgba(255,71,87,.45))">Sledovat</b>'};
+  // EROFEST 2 (podle reelu erofest.official): Montserrat – tenký řádek, pod ním tučný, vše bílé VELKÝMI, řádky naskakují postupně s rozmazáním
+  T.erofest_mont={cat:'trending', name:'', set:{...common, fontMain:'"Montserrat"',wMain:300,fontEm:'"Montserrat"',wEm:700,mainItalic:false,emItalic:false,
+    size:53,emScale:95,cond:100,track:0,trackEm:0,gap:88,wordGap:100,layout:'center',maxLines:3,mainLine:'2',wpp:9,split:'words',rowMax:61,posX:50,posY:40,
+    tilt:0,tiltX:0,tiltAlt:false,kinetic:0,rot:0,cText:'#ffffff',cText2:'#ffffff',textGrad:false,grad:false,c1:'#ffffff',c2:'#ffffff',c3:'#ffffff',c4:'#ffffff',altOn:false,
+    glow:0,shadowSize:18,shadowA:45,shadowDist:2,cShadow:'#000000',extrude:0,negativ:false,gloss:'off',caseMain:'upper',caseSec:'upper',capMain3:false,
+    anim:'blur',enter:'none',enterBy:'line',fadeOut:true,exitScale:null,exitDur:0.2,fxShine:false,fxFlicker:false,fxWiggle:false,wiggle:0},
+    pv:'<span style="font-family:Montserrat;font-weight:300;color:#fff;letter-spacing:.02em">ZAČNĚTE MĚ</span><br><b style="font-family:Montserrat;font-weight:700;color:#fff">SLEDOVAT</b>'};
   E.TEMPLATES=T;
   // názvy podle pořadí v nabídce: Styl 1, Styl 2, … (bez jmen klientů)
   let n=0; for (const t of Object.values(E.TEMPLATES)) t.name='Styl '+(++n);
