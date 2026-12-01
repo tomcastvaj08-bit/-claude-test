@@ -244,7 +244,7 @@ E.TEMPLATES = {
   // Styl 28 (podle reelu „jak nikdy nezačínat telefonát“): malý bílý široký text (Unbounded, těsně u sebe), 2–3 slova;
   // zvýrazněné slovo (klepnutím) velké kurzívou Playfair, střídá tyrkys / oranžová / tyrkys / červená, se září
   T.telefonat={cat:'trending', name:'', set:{...common, fontMain:'"Unbounded"',wMain:600,fontEm:'"Playfair Display"',wEm:400,mainItalic:false,emItalic:true,
-    size:52,emScale:185,cond:100,track:-8,trackEm:-3,gap:58,wordGap:70,layout:'center',maxLines:2,mainLine:'word',minMainWords:4,wpp:3,split:'words',rowMax:61,posX:50,posY:52,
+    size:52,emScale:185,cond:100,track:-8,trackEm:-3,gap:58,wordGap:70,layout:'center',maxLines:2,mainLine:'word',autoEm:8,emNumFont:'"Unbounded"',emNumW:900,wpp:3,split:'words',rowMax:61,posX:50,posY:52,
     tilt:0,tiltX:0,tiltAlt:false,kinetic:0,rot:0,cText:'#ffffff',cText2:'#ffffff',textGrad:false,grad:false,c1:'#34d8e2',c2:'#ff7a2b',c3:'#34d8e2',c4:'#ff2b1c',altOn:true,
     glow:45,glowMode:'always',shadowSize:16,shadowA:55,shadowDist:2,cShadow:'#000000',extrude:0,negativ:false,gloss:'off',caseMain:'none',caseSec:'none',capMain3:false,
     anim:'fade',enter:'none',enterBy:'word',wordLead:0.02,wordFade:0.06,fadeOut:false,exitScale:null,exitDur:0.001,fxShine:false,fxFlicker:false,fxWiggle:false,wiggle:0},
@@ -389,6 +389,16 @@ E.groupsOf = (p,S) => {
   if (manual.length && !p.manual){ const e0=Math.min(...manual), e1=Math.max(...manual);
     return [{ids:range(p.a,e0-1),em:false},{ids:range(e0,e1),em:true},{ids:range(e1+1,p.b),em:false}].filter(g=>g.ids.length); }
   const n=p.b-p.a+1, ids=range(p.a,p.b), ml=String(S.mainLine);
+  // automatické zvýraznění (Styl 28): dlouhé slovo (≥ autoEm písmen) nebo číslo se samo zvětší; jinak jen bílý řádek.
+  // Dva titulky po sobě se nezvýrazní, ať to nesvítí pořád.
+  if (S.autoEm && !p.manual){
+    const pick=pg=>{ let best=-1,len=0; for (let i=pg.a;i<=pg.b;i++){ const w=W[i], L=letters(w), num=/\d/.test(w.t); const sc=num?99:L; if (sc>=len){ len=sc; best=i; } } return len>=S.autoEm?best:-1; };
+    const k=E.pages.indexOf(p), prev=k>0?E.pages[k-1]:null;
+    const prevEm=prev && !prev.manual && pick(prev)>=0 && !(k>1 && pick(E.pages[k-2])>=0 && !E.pages[k-2].manual);
+    const best=pick(p);
+    if (best<0 || prevEm) return [{ids,em:false}];
+    return [{ids:range(p.a,best-1),em:false},{ids:[best],em:true},{ids:range(best+1,p.b),em:false}].filter(g=>g.ids.length);
+  }
   if (S.minMainWords && n<S.minMainWords && !p.manual) return [{ids,em:false}];   // krátký titulek = jen bílý řádek (Styl 25)
   if (ml==='word' && !p.manual){ let best=p.a,len=0; for(let i=p.a;i<=p.b;i++){ const L=letters(W[i]); if(L>len){len=L;best=i;} }
     return [{ids:range(p.a,best-1),em:false},{ids:[best],em:true},{ids:range(best+1,p.b),em:false}].filter(g=>g.ids.length); }
@@ -476,7 +486,8 @@ function layoutRaw(p,S,scaleMul){
   const maxW=W*0.88, lines=[];
   const mk=(ids,isEm,li)=>{
     let fam=isEm?S.fontEm:S.fontMain, wt=isEm?S.wEm:S.wMain, it=isEm?S.emItalic:S.mainItalic;
-    const lv=S.lineVary&&S.lineVary[li]; if (lv){ if (lv.wt!=null) wt=lv.wt; if (lv.it!=null) it=lv.it; }   // Reality: řádky střídavě kurzívou / tučněji
+    const lv=S.lineVary&&S.lineVary[li]; if (lv){ if (lv.wt!=null) wt=lv.wt; if (lv.it!=null) it=lv.it; }
+    if (isEm && S.emNumFont && ids.some(i=>/\d/.test(E.words[i].t))){ fam=S.emNumFont; wt=S.emNumW||900; it=false; }   // číslo ve zvýraznění: velké tučné bezpatkové (kurzíva má malé číslice)   // Reality: řádky střídavě kurzívou / tučněji
     let px=base*(isEm?S.emScale/100:1);
     const track=isEm?(S.trackEm??S.track):S.track, cond=(S.cond||100)/100;
     setFont(ctx,fam,wt,it,px,0);
@@ -528,6 +539,7 @@ E.layoutPage = (p,S) => {
 
 function mainColor(S,k){
   if (S.grad){ if (S.altOn && S.altEvery>0 && k % S.altEvery === Math.min(2,S.altEvery-1)) return [S.altA,S.altB]; return [S.gA,S.gB]; }
+  if (S.autoEm && E.pages && E.pages[k]){ let n=0; for (let j=0;j<k;j++){ const pg=E.pages[j]; if (E.groupsOf(pg,E.styleOf(pg)).some(g=>g.em)) n++; } k=n; }   // Styl 28: barvy se střídají po zvýrazněných slovech
   const c=[S.c1,S.c2,S.c3,S.c4][k%4]; return [c,c];
 }
 E.mainColor=mainColor;
