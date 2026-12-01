@@ -286,3 +286,8 @@ Změny proměnných ve Vercelu se projeví až po novém nasazení (Redeploy).
 - Zvuk overlaye v exportu jde přes `decodeVideoAudio` (MOV/HEVC z iPhonu). Ztlumený klip se nevrací do videa jako záložní „původní zvuk“.
 - Headless Chromium neumí AAC kodér, takže smíchaný zvuk tu otestovat nejde; na iPhonu ověřit ručně.
 - **Nasazeno 1. 12. 08:40**: build `20261201084018`, `dpl_3GVmUn14ejVYA6pvX4kaoCvAYE8W`. Obsahuje i překlady nových textů. Návrat: `dpl_GHbjJbiMTPU8uQKNvUTScebofPut`.
+- **Nasazeno 1. 12. 09:23**: build `20261201092318`, `dpl_EsL5UHWqVbH94aeF1ah2SXHXsmpb`. Návrat: `dpl_3GVmUn14ejVYA6pvX4kaoCvAYE8W`.
+  - Zvuk overlaye: když telefon neumí zvuk smíchat a klip je ztlumený, převezme se zvuk overlaye přímo ze souboru (`ovPassthrough` v export.js).
+  - Panáček rádce jen u chyb (`problem()` / regex `PROBLEM` v app.js), vypínač na úvodní obrazovce (`efk_mz` v localStorage, třída `nomz`).
+  - Lupa (tlmax): záložky a panel dole zůstávají.
+  - **Styl 27** (`erofest_mont` v engine.js) podle reelu erofest.official: Montserrat 300 + 700, bílé VELKÉ, `enterBy:'line'`, `anim:'blur'`, posY 40. Písma Montserrat 300/700 z @fontsource (OFL).
