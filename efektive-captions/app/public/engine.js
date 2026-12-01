@@ -244,7 +244,7 @@ E.TEMPLATES = {
   // Styl 28 (podle reelu „jak nikdy nezačínat telefonát“): malý bílý široký text (Unbounded, těsně u sebe), 2–3 slova;
   // zvýrazněné slovo (klepnutím) velké kurzívou Playfair, střídá tyrkys / oranžová / tyrkys / červená, se září
   T.telefonat={cat:'trending', name:'', set:{...common, fontMain:'"Unbounded"',wMain:600,fontEm:'"Playfair Display"',wEm:400,mainItalic:false,emItalic:true,
-    size:52,emScale:185,cond:100,track:-8,trackEm:-3,gap:58,wordGap:70,layout:'center',maxLines:2,mainLine:'word',autoEm:8,emNumFont:'"Unbounded"',emNumW:900,wpp:3,split:'words',rowMax:61,posX:50,posY:52,
+    size:52,emScale:185,cond:100,track:-8,trackEm:-3,gap:58,wordGap:70,layout:'center',maxLines:2,mainLine:'word',autoEm:8,emNumFont:'"Inter Tight"',emNumW:900,numScale:150,numTrack:-6,numSide:true,numSmall:75,wpp:3,split:'words',rowMax:61,posX:50,posY:52,
     tilt:0,tiltX:0,tiltAlt:false,kinetic:0,rot:0,cText:'#ffffff',cText2:'#ffffff',textGrad:false,grad:false,c1:'#34d8e2',c2:'#ff7a2b',c3:'#34d8e2',c4:'#ff2b1c',altOn:true,
     glow:45,glowMode:'always',shadowSize:16,shadowA:55,shadowDist:2,cShadow:'#000000',extrude:0,negativ:false,gloss:'off',caseMain:'none',caseSec:'none',capMain3:false,
     anim:'fade',enter:'none',enterBy:'word',wordLead:0.02,wordFade:0.06,fadeOut:false,exitScale:null,exitDur:0.001,fxShine:false,fxFlicker:false,fxWiggle:false,wiggle:0},
@@ -397,6 +397,8 @@ E.groupsOf = (p,S) => {
     const prevEm=prev && !prev.manual && pick(prev)>=0 && !(k>1 && pick(E.pages[k-2])>=0 && !E.pages[k-2].manual);
     const best=pick(p);
     if (best<0 || prevEm) return [{ids,em:false}];
+    // číslo (Styl 28): velké číslo vlevo, vpravo od něj nahoře bílá slova před ním, pod nimi kurzívou slova za ním („zpátky v / 90 letech?“)
+    if (S.numSide && /\d/.test(W[best].t)) return [{ids:range(p.a,best-1),em:false,side:'top'},{ids:[best],em:true,num:true},{ids:range(best+1,p.b),em:true,small:true,side:'bot'}].filter(g=>g.ids.length);
     return [{ids:range(p.a,best-1),em:false},{ids:[best],em:true},{ids:range(best+1,p.b),em:false}].filter(g=>g.ids.length);
   }
   if (S.minMainWords && n<S.minMainWords && !p.manual) return [{ids,em:false}];   // krátký titulek = jen bílý řádek (Styl 25)
@@ -487,15 +489,17 @@ function layoutRaw(p,S,scaleMul){
   const mk=(ids,isEm,li)=>{
     let fam=isEm?S.fontEm:S.fontMain, wt=isEm?S.wEm:S.wMain, it=isEm?S.emItalic:S.mainItalic;
     const lv=S.lineVary&&S.lineVary[li]; if (lv){ if (lv.wt!=null) wt=lv.wt; if (lv.it!=null) it=lv.it; }
-    if (isEm && S.emNumFont && ids.some(i=>/\d/.test(E.words[i].t))){ fam=S.emNumFont; wt=S.emNumW||900; it=false; }   // číslo ve zvýraznění: velké tučné bezpatkové (kurzíva má malé číslice)   // Reality: řádky střídavě kurzívou / tučněji
-    let px=base*(isEm?S.emScale/100:1);
-    const track=isEm?(S.trackEm??S.track):S.track, cond=(S.cond||100)/100;
+    const isNum=isEm && S.emNumFont && ids.some(i=>/\d/.test(E.words[i].t)); if (isNum){ fam=S.emNumFont; wt=S.emNumW||900; it=false; }   // číslo ve zvýraznění: velké tučné bezpatkové (kurzíva má malé číslice)   // Reality: řádky střídavě kurzívou / tučněji
+    let px=base*(isEm?S.emScale/100:1)*(isNum?(S.numScale||100)/100:1);
+    const track=isNum&&S.numTrack!=null?S.numTrack:isEm?(S.trackEm??S.track):S.track, cond=(S.cond||100)/100;
     setFont(ctx,fam,wt,it,px,0);
     let sp=measureT(ctx,' ',px,0)*(S.wordGap/100)*cond, ws=ids.map(i=>measureT(ctx,E.txt(E.words[i],S,isEm),px,track)*cond);
     let total=ws.reduce((a,b)=>a+b,0)+sp*(ids.length-1);
     return {ids,fam,wt,it,px,em:isEm,ws,sp,total,track,cond};
   };
-  for (const g of groups){ const L=mk(g.ids,g.em,lines.length); L.slot=g.slot; lines.push(L); }
+  for (const g of groups){ const L=mk(g.ids,g.em,lines.length); L.slot=g.slot; L.num=g.num; L.side=g.side;
+    if (g.small){ const k=(S.numSmall||55)/100; L.px*=k; L.ws=L.ws.map(x=>x*k); L.sp*=k; L.total*=k; L.small=true; }
+    lines.push(L); }
   // fitW: řádek širší než daná část videa se zmenší, aby nepřečuhoval přes okraje (např. „STOPROCENTNĚ FOKUSOVAT“)
   // pojistka: žádný řádek nesmí přečuhovat přes okraj videa (i ručně přepsaný titulek bez Enteru)
   { const fw=S.fitW>0?S.fitW:0.92; for (const L of lines){ const lim=W*fw; if (L.total>lim){ const k=lim/L.total; L.px*=k; L.ws=L.ws.map(x=>x*k); L.sp*=k; L.total=lim; } } }
@@ -523,6 +527,18 @@ function layoutRaw(p,S,scaleMul){
     L.x0+=W*(S['rowDx'+ri]||0)/100;
     L.rot=0;
   });
+  { const N=lines.find(L=>L.num);
+    if (N && lines.length>1){
+      const A=lines.find(L=>L.side==='top'), B=lines.find(L=>L.side==='bot'), cyN=H*S.posY/100;
+      // změřeno z předlohy: bílý řádek sedí nad pravou horní částí čísla (začíná v ~60 % jeho šířky),
+      // kurzíva začíná hned u pravého okraje čísla, posazená do jeho spodní poloviny
+      const ax=N.total*0.62, bx=N.total*0.88;
+      const right=Math.max(A?ax+A.total:0, B?bx+B.total:0, N.total), left0=cx-right/2;
+      N.x0=left0; N.y=cyN;
+      if (A){ A.x0=left0+ax; A.y=cyN-N.px*0.6; }
+      if (B){ B.x0=left0+bx; B.y=cyN+N.px*0.04; }
+      lines.splice(lines.indexOf(N),1); lines.unshift(N);   // číslo vespod, text přes něj (jako v předloze)
+    } }
   // zarovnání řádků v bloku (realitní styl): všechny řádky k levému / pravému okraji nejdelšího řádku
   if (S.blockAlign==='left'||S.blockAlign==='right'){ const mt=Math.max(...lines.map(L=>L.total)); lines.forEach(L=>{ L.x0 = S.blockAlign==='left' ? cx-mt/2 : cx+mt/2-L.total; }); }
   lines.forEach((L,i)=>L._i=i);
