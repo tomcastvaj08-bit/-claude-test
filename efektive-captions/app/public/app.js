@@ -8,7 +8,7 @@ E.attach(cv,vid);
 
 // ================= POMOCNÉ =================
 // hláška na úvodní obrazovce (systémové okno alert() se uvnitř Claude neukáže)
-function homeMsg(m){ let el=document.getElementById('homeMsg'); if (!el){ el=document.createElement('div'); el.id='homeMsg'; el.className='homemsg'; const h=document.querySelector('#home .hero'); (h||document.getElementById('home')).appendChild(el); } el.textContent=m; el.hidden=!m; }
+function homeMsg(m){ let el=document.getElementById('homeMsg'); if (!el){ el=document.createElement('div'); el.id='homeMsg'; el.className='homemsg'; const h=document.querySelector('#home .hero'); (h||document.getElementById('home')).appendChild(el); } el.textContent=m; el.hidden=!m; if (m) try{ problem(m); }catch(e){} }
 // rádce „Pozor!“: hlava maskota, zdvižený prst a animovaný skicovaný vykřičník (stejný fixový styl jako maskot) – u každé hlášky
 let mzN=0;
 function mzHTML(){ const n=++mzN, f='mzr'+n, p='mzp'+n;
@@ -53,7 +53,13 @@ function mzBubble(m){ let b=$('mzBub'); if (!b){ b=document.createElement('div')
     b.querySelector('.mzx').onclick=()=>{ b.classList.remove('on'); mzHide(); }; }
   b.querySelector('.mzt').textContent=m; b.classList.add('on'); clearTimeout(mzBubble._t); mzBubble._t=setTimeout(()=>{ b.classList.remove('on'); mzHide(); },Math.max(6000,String(m).length*70)); }
 // běžné hlášky: jen krátký text dole (maskot vykoukne jen u důležitých upozornění – málo snímků ve videu)
-function toast(m,ms){ const t=$('toast'); if (!t) return; t.innerHTML='<span class="tmsg"></span>'; t.querySelector('.tmsg').textContent=m; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),ms||Math.min(6000,2200+String(m).length*35)); }
+// panáček rádce: jen u problémů (chyba, něco nejde) a jen když ho uživatel nevypnul (úvodní obrazovka → „Panáček rádce“)
+const mzOn=()=>lsGet('efk_mz',true)!==false;
+const PROBLEM=/nejde|nešl[aoy]|chyb|nepodařil|nepovedl|selhal|nelze|neumí|nenačet|nenašel|nejsou|chybí|⚠/i;
+function applyMz(){ document.body.classList.toggle('nomz',!mzOn()); const sw=document.getElementById('mzSw'); if (sw) sw.checked=mzOn(); }
+setTimeout(()=>{ applyMz(); const sw=document.getElementById('mzSw'); if (sw) sw.onchange=e=>{ lsSet('efk_mz',e.target.checked); applyMz(); toast(e.target.checked?'Panáček rádce je zapnutý':'Panáček rádce je vypnutý',2500,true); }; },0);
+function problem(m,ms){ if (mzOn()) mzPeek(m,ms); else toast(m,ms||6000,true); }
+function toast(m,ms,plain){ if (!plain && mzOn() && PROBLEM.test(String(m))) return mzPeek(m); const t=$('toast'); if (!t) return; t.innerHTML='<span class="tmsg"></span>'; t.querySelector('.tmsg').textContent=m; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),ms||Math.min(6000,2200+String(m).length*35)); }
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id)); }
 function fmt(t){ t=Math.max(0,t||0); const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+String(s).padStart(2,'0'); }
 function busy(title,sub,p){ $('busyT').textContent=title; $('busyS').textContent=sub||''; $('busyBar').style.width=(p*100)+'%'; $('busyP').textContent=Math.round(p*100)+' %'; }
@@ -255,7 +261,7 @@ function loadVideo(file){
   });
 }
 const FPS_MSG=f=>`Video má jen ${f.toFixed(1)} snímků za sekundu, proto bude sekané. Bohužel je to exportem z CapCutu v kombinaci s iPhonem – není to chyba naší aplikace. CapCut uloží video s proměnným počtem snímků, když v něm spojíš klipy s různou snímkovou frekvencí (třeba AI video 24 fps a záběry z telefonu 60 fps), a iPhone takové video při výběru převede a půlku snímků zahodí. Pokud můžeš, uprav a vyexportuj video ideálně v aplikaci Edits. V CapCutu pomůže dát při exportu snímkovou frekvenci 30, případně ve výběru z Fotek klepnout na „Možnosti“ → „Aktuální“.`;
-function showFpsWarn(f){ mzPeek(FPS_MSG(f),6000); return; let b=$('fpsWarn'); if (!b){ b=document.createElement('div'); b.id='fpsWarn'; b.className='fpswarn'; document.body.appendChild(b); }
+function showFpsWarn(f){ problem(FPS_MSG(f),6000); return; let b=$('fpsWarn'); if (!b){ b=document.createElement('div'); b.id='fpsWarn'; b.className='fpswarn'; document.body.appendChild(b); }
   b.innerHTML=`<button class="fpsx" aria-label="Zavřít">✕</button>${mzHTML()}<div>${esc(FPS_MSG(f))}</div>`; b.classList.add('on'); b.querySelector('.fpsx').onclick=()=>b.classList.remove('on'); clearTimeout(window._fpsT); window._fpsT=setTimeout(()=>b.classList.remove('on'),20000); }
 // rozlišení náhledu podle skutečné velikosti na displeji (i Retina / velký náhled) → ostré titulky; max 1920 a ne víc než video
 function sizeCanvas(){
@@ -2944,6 +2950,7 @@ async function runExport(){
     if (mode!=='captions'){ const am=res.audioMode; res.audioInfo = am==='mix'||am==='mixrec'?'zvuk: video + přidaný zvuk a efekty':am==='raw'?'zvuk: původní zvuk videa':(o.mute?'zvuk: žádný – zvuk videa máš vypnutý (tlačítko „Zvuk videa“ pod timeline)':'zvuk: žádný'); }
     const url=URL.createObjectURL(res.blob); const a=$('exDl'); a.href=url; a.download=(project?project.name:'video')+'-'+res.name;
     a.classList.remove('hidden'); onP(1,`Hotovo za ${Math.round((performance.now()-t0)/1000)} s · ${(res.blob.size/1048576).toFixed(1)} MB`+(res.method==='seek'?` · pomalá cesta (přetáčení: ${res.why||'?'})`:'')+` · zdroj ${res.srcFps?res.srcFps.toFixed(1):'?'} fps, čteno ${res.vfps} fps`+(res.srcFps>0&&res.srcFps<20?` · ⚠ ${FPS_MSG(res.srcFps)}`:'')+(res.audioInfo?` · ${res.audioInfo}`:'')+(res.audioNote?` · pozor: ${res.audioNote}`:''));
+    if (res.audioNote && PROBLEM.test(res.audioNote)) problem('Video je hotové, ale: '+res.audioNote);
     // rozpis času (pro ladění rychlosti): čtení videa / overlaye / vykreslení / ukládání / příprava (zvuk…)
     if (res.prof){ const P=res.prof, tot=(performance.now()-t0)/1000, s=v=>(v/1000).toFixed(0)+' s', rest=Math.max(0,tot-(P.ov+P.dec+P.ren+P.enc)/1000);
       $('exStatus').textContent+=` · rozpis: video ${s(P.dec)} (${res.codecIn}), overlay ${s(P.ov)}, titulky+efekty ${s(P.ren)}, ukládání ${s(P.enc)}, zvuk a příprava ${rest.toFixed(0)} s`; }
@@ -2956,7 +2963,7 @@ async function runExport(){
       // na iPhonu nabídnout sdílení (uložit do Fotek)
       if (navigator.canShare){ const f=new File([res.blob],a.download,{type:res.blob.type}); if (navigator.canShare({files:[f]})){ ev.preventDefault(); try{ await navigator.share({files:[f]}); }catch(e){} } } };
     window.__lastExport=res;
-  }catch(e){ console.error(e); $('exStatus').textContent='Export se nepovedl: '+e.message; }
+  }catch(e){ console.error(e); $('exStatus').textContent='Export se nepovedl: '+e.message; if (!/Zrušeno/.test(e.message)) problem('Export se nepovedl: '+e.message); }
   finally{ $('exCancel').classList.add('hidden'); $('exGo').classList.remove('hidden'); $('exGo').textContent='Exportovat znovu'; exCancel=null; }
 }
 $('quality').onchange=()=>toast('Kvalita exportu: '+$('quality').selectedOptions[0].textContent);

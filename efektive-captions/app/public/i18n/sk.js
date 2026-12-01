@@ -1274,5 +1274,9 @@ window.I18N_DICT.sk={
 "Zvuk přechodu je na zvukové stopě – vrchol přesně na střihu": "Zvuk prechodu je na zvukovej stope – vrchol presne na strihu",
 "Hotovo za # s": "Hotovo za # s",
 "Začátek": "Začiatok",
-"Titulek bude za člověkem (postava zakryje písmo).": "Titulok bude za človekom (postava zakryje písmo)."
+"Titulek bude za člověkem (postava zakryje písmo).": "Titulok bude za človekom (postava zakryje písmo).",
+"Panáček rádce (nápověda a upozornění na chyby)": "Panáčik radca (pomoc a upozornenia na chyby)",
+"Panáček rádce je zapnutý": "Panáčik radca je zapnutý",
+"Panáček rádce je vypnutý": "Panáčik radca je vypnutý",
+"Video je hotové, ale:": "Video je hotové, ale:"
 };

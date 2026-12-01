@@ -1274,5 +1274,9 @@ window.I18N_DICT.pl={
 "Zvuk přechodu je na zvukové stopě – vrchol přesně na střihu": "Dźwięk przejścia jest na ścieżce dźwiękowej – szczyt dokładnie na cięciu",
 "Hotovo za # s": "Gotowe w # s",
 "Začátek": "Początek",
-"Titulek bude za člověkem (postava zakryje písmo).": "Napis będzie za osobą (postać zasłoni tekst)."
+"Titulek bude za člověkem (postava zakryje písmo).": "Napis będzie za osobą (postać zasłoni tekst).",
+"Panáček rádce (nápověda a upozornění na chyby)": "Ludzik doradca (pomoc i ostrzeżenia o błędach)",
+"Panáček rádce je zapnutý": "Ludzik doradca jest włączony",
+"Panáček rádce je vypnutý": "Ludzik doradca jest wyłączony",
+"Video je hotové, ale:": "Wideo jest gotowe, ale:"
 };

@@ -1275,5 +1275,9 @@ window.I18N_DICT.en={
 "Zvuk přechodu je na zvukové stopě – vrchol přesně na střihu": "Transition sound is on the audio track – peak exactly on the cut",
 "Hotovo za # s": "Done in # s",
 "Začátek": "Start",
-"Titulek bude za člověkem (postava zakryje písmo).": "The caption will be behind the person (the person covers the text)."
+"Titulek bude za člověkem (postava zakryje písmo).": "The caption will be behind the person (the person covers the text).",
+"Panáček rádce (nápověda a upozornění na chyby)": "Helper mascot (help and error alerts)",
+"Panáček rádce je zapnutý": "Helper mascot is on",
+"Panáček rádce je vypnutý": "Helper mascot is off",
+"Video je hotové, ale:": "The video is done, but:"
 };

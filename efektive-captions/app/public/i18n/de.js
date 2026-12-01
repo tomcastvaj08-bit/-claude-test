@@ -1274,5 +1274,9 @@ window.I18N_DICT.de={
 "Zvuk přechodu je na zvukové stopě – vrchol přesně na střihu": "Der Übergangssound ist auf der Tonspur – Höhepunkt genau am Schnitt",
 "Hotovo za # s": "Fertig in # s",
 "Začátek": "Anfang",
-"Titulek bude za člověkem (postava zakryje písmo).": "Der Untertitel liegt hinter der Person (sie verdeckt die Schrift)."
+"Titulek bude za člověkem (postava zakryje písmo).": "Der Untertitel liegt hinter der Person (sie verdeckt die Schrift).",
+"Panáček rádce (nápověda a upozornění na chyby)": "Ratgeber-Figur (Hilfe und Fehlerhinweise)",
+"Panáček rádce je zapnutý": "Ratgeber-Figur ist an",
+"Panáček rádce je vypnutý": "Ratgeber-Figur ist aus",
+"Video je hotové, ale:": "Das Video ist fertig, aber:"
 };
